@@ -146,15 +146,21 @@ def calcular_segmentos(proj):
 
 
 def apertar_emendas(segs, palavras, proj):
-    """Acerta cada trecho pela onda do áudio: começa ~50 ms antes da voz e termina ~80 ms
-    depois dela. Tira os quadros parados, virados ou com som solto nas emendas."""
+    """Acerta cada trecho pela onda do áudio, não pelo tempo que o reconhecimento deu pras
+    palavras (ele costuma marcar o fim cedo e a última letra cai fora):
+    - começo: ~50 ms antes da voz; se a emenda cair em cima de voz (resto de outra tomada
+      colado), vai pro ponto mais baixo da onda perto do início da palavra;
+    - fim: se ainda tem voz no ponto de corte, estica até a voz acabar (até 0,3 s, sem
+      entrar na próxima palavra); se sobra silêncio, termina ~80 ms depois da voz.
+    Trecho que sobra com menos de 0,25 s sai (o "take de milésimos")."""
     if proj.get("ajustes", {}).get("apertar") is False:
         return segs
     from . import energia as EN
     e = EN.carregar(proj)
     if not e:
         return segs
-    vivas = [p for p in palavras if not p.get("cortada")]
+    todas = sorted(palavras, key=lambda p: p["ini"])
+    vivas = [p for p in todas if not p.get("cortada")]
     out = []
     for ini, fim in segs:
         dentro = [p for p in vivas if ini - 0.02 <= (p["ini"] + p["fim"]) / 2 <= fim + 0.02]
@@ -162,16 +168,26 @@ def apertar_emendas(segs, palavras, proj):
             out.append([ini, fim])
             continue
         prim, ult = dentro[0], dentro[-1]
-        # começo: limiar mais baixo, pra não perder "e", "a", "não" fracos; no máximo
-        # 0,15 s depois do início que o reconhecimento deu pra palavra
+        # começo
         v_ini = EN.voz(e, ini, prim["fim"], acima=8)
         if v_ini:
             ini = max(ini, min(v_ini[0] - 0.05, prim["ini"] + 0.15))
-        # fim: o reconhecimento costuma esticar a última palavra até o silêncio; vale a voz
-        v_fim = EN.voz(e, ult["ini"], fim, acima=10)
-        if v_fim:
-            fim = min(fim, max(v_fim[1] + 0.08, ult["ini"] + 0.1))
-        out.append([round(ini, 3), round(fim, 3)])
+        if EN.eh_voz(e, ini, acima=14) and ini > prim["ini"] - 0.12:
+            ini = EN.vale(e, max(0.0, prim["ini"] - 0.12), prim["ini"] + 0.06)
+        # fim
+        # não entra na próxima palavra que FICA no vídeo; a próxima cortada (outra tomada)
+        # pode ter o começo marcado cedo, então vale a onda
+        prox = next((p for p in vivas if p["ini"] >= ult["fim"] - 0.01 and p is not ult), None)
+        limite = min(fim + 0.3, prox["ini"] - 0.02 if prox else fim + 0.3)
+        if (EN.eh_voz(e, fim - 0.01) or EN.eh_voz(e, fim + 0.02)) and limite > fim:
+            fv = EN.fim_da_voz(e, fim, limite)
+            fim = EN.vale(e, fim, limite) if fv >= limite - 0.005 else min(limite, fv + 0.05)
+        else:
+            v_fim = EN.voz(e, ult["ini"], fim, acima=10)
+            if v_fim:
+                fim = min(fim, max(v_fim[1] + 0.08, ult["ini"] + 0.1))
+        if fim - ini >= 0.25:
+            out.append([round(ini, 3), round(fim, 3)])
     return out
 
 
@@ -458,6 +474,18 @@ def montar_plano(proj):
     if atual:
         blocos.append(atual)
 
+    # uma coisa por vez: enquanto tem palavra de impacto, cascata ou texto na tela, a
+    # legenda some (ninguém lê duas coisas ao mesmo tempo)
+    if proj.get("ajustes", {}).get("legenda_com_texto") is not True:
+        ocupado = []
+        for c in proj.get("camadas", []):
+            if c.get("tipo") in ("impacto", "cascata", "texto") and not c.get("oculta") and c.get("estilo") != "cta":
+                t0 = _ini_out_camada(c, proj, segs)
+                if t0 is not None:
+                    ocupado.append((t0, t0 + float(c.get("duracao", 2.0))))
+        if ocupado:
+            mantidas = [w for w in mantidas if not any(a - 0.05 <= w["ini_out"] < b for a, b in ocupado)]
+
     if visual.get("formato") == "empilhada":
         saida_blocos = blocos_empilhados(mantidas, segs, proj, total, visual)
         blocos = []
@@ -542,6 +570,8 @@ def montar_plano(proj):
             extra = {**extra, "visual": E.resolver_fonte(E.visual_completo(d["visual"], c.get("visual")), fontes_proj),
                      "entrada": c.get("entrada") or d["entrada"],
                      "rot": c.get("rot", d.get("rotacao", 0))}
+        if c.get("tipo") == "video" and c.get("inicio_clip") is None:
+            extra = {**extra, "inicio_clip": 0.15}   # 1º quadro de muito clipe é preto
         camadas.append({**c, **extra, "ini_out": round(ini, 3), "fim_out": round(fim, 3)})
 
     for c in camadas:
@@ -612,18 +642,18 @@ def montar_plano(proj):
             # o som acompanha o texto e a imagem que entra, nunca o corte
             if tipo == "cascata":
                 for ln in c.get("linhas") or []:
-                    auto_som("palavra", ln["ini_out"] - 0.08, 0.26, c.get("id"))
+                    auto_som("palavra", ln["ini_out"] - 0.2, 0.18, c.get("id"))
             elif tipo == "impacto":
-                auto_som("palavra", c["ini_out"] - 0.08, 0.28, c.get("id"))
+                auto_som("palavra", c["ini_out"] - 0.2, 0.18, c.get("id"))
             elif tipo == "texto":
                 cta = c.get("estilo") == "cta"
-                auto_som("cta" if cta else "texto", c["ini_out"] - (0 if cta else 0.08), 0.26, c.get("id"))
+                auto_som("cta" if cta else "texto", c["ini_out"] - 0.2, 0.18, c.get("id"))
             elif cartao and c.get("entrada") != "nenhuma":
-                auto_som("foto", c["ini_out"] - 0.12, 0.3, c.get("id"))
+                auto_som("foto", c["ini_out"] - 0.2, 0.2, c.get("id"))
     if auto:
         for b in saida_blocos if leg.get("ativa", True) else []:
             if b.get("destaque"):
-                auto_som("destaque", b["ini_out"] - 0.06, 0.24, alt=b.get("alt", 0))
+                auto_som("destaque", b["ini_out"] - 0.2, 0.16, alt=b.get("alt", 0))
 
     duracao_original = float(proj.get("info", {}).get("duracao", 0))
     return {

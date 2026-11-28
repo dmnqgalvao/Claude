@@ -743,7 +743,8 @@ def cmd_conferir(a):
         print(f"[{ini:.2f}-{fim:.2f}]\n   devia: {devia}\n   ouvi : {ouvi}")
         for x, y, txt in extras:
             print(f"   sobra: {x:.2f}-{y:.2f} \"{txt}\"")
-            novos.append({"ini": round(max(ini, x - 0.03), 3), "fim": round(min(fim, y + 0.03), 3), "motivo": "reescuta"})
+            # a sobra pode estar no fim do trecho anterior (repetição dos dois lados da emenda)
+            novos.append({"ini": round(x - 0.03, 3), "fim": round(y + 0.03, 3), "motivo": "reescuta"})
     if a.corrigir and novos:
         proj = P.carregar(a.projeto)
         proj.setdefault("cortes_tempo", []).extend(novos)
@@ -765,6 +766,12 @@ def cmd_revisar(a):
     n = sum(1 for ln in linhas if "⚠" in ln)
     from . import energia as EN
     e = EN.carregar(proj)
+    if e:
+        segs = PL.montar_plano(proj)["segmentos"]
+        voz = [(k, sg) for k, sg in enumerate(segs) if EN.eh_voz(e, sg["ini"] - 0.02) or EN.eh_voz(e, sg["fim"] + 0.02)]
+        if voz:
+            print("⚠ emendas em cima de voz (ouça: pode ter ponta de palavra cortada ou resto de outra tomada): "
+                  + ", ".join(f"trecho {k} ({sg['ini']:.2f}-{sg['fim']:.2f})" for k, sg in voz))
     vivas = [p for p in proj["palavras"] if not p.get("cortada")]
     if e and len(vivas) > 5:
         medias = sorted(m for m in (EN.media(e, p["ini"], p["fim"]) for p in vivas) if m is not None)

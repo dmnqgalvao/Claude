@@ -375,12 +375,12 @@ def exportar(pasta, previa=False, log=lambda *_: None):
         arq = os.path.join(pasta, "insertos", c["arquivo"])
         if not os.path.exists(arq):
             continue
-        entradas += ["-ss", f"{float(c.get('inicio_clip') or 0):.3f}", "-i", arq]
+        entradas += ["-threads", "1", "-ss", f"{float(c.get('inicio_clip') or 0):.3f}", "-i", arq]
         lista_videos.append((proximo, c))
         proximo += 1
     lista_recortes = []
     for arq, a_, b_ in arq_recortes:
-        entradas += ["-i", arq]
+        entradas += ["-threads", "1", "-i", arq]
         lista_recortes.append((proximo, a_, b_))
         proximo += 1
     lista_atras = []

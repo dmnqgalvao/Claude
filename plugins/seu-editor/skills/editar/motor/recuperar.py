@@ -32,7 +32,7 @@ def _sobreposicao(a, b, trechos):
 
 def _duracao_maxima(texto):
     letras = len(re.sub(r"\W", "", texto))
-    return max(0.55, 0.16 * letras + 0.25)
+    return max(0.5, 0.11 * letras + 0.3)     # "invés" ~0,85 s, "os" 0,5 s
 
 
 def encurtar_esticadas(palavras, fala):
@@ -216,7 +216,10 @@ def conferir(modelo, audio, palavras, segmentos, prompt, log=print):
         except Exception as e:
             log(f"não consegui reescutar {a:.1f}s: {e}")
             continue
-        seq = [dict(p, origem="voce", cortada=False) for p in contexto[-6:]]
+        # fim do trecho anterior entra como contexto e PODE ser cortado: quando a mesma
+        # fala aparece dos dois lados da emenda ("para transformar os | para transformar
+        # os"), a 1ª é a tentativa velha
+        seq = [dict(p, cortada=False, origem=None, motivo=None) for p in contexto[-8:]]
         seq += [dict(p, cortada=False, destaque=False) for p in ouvi]
         for k, p in enumerate(seq):
             p["i"] = k
