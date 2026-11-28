@@ -458,6 +458,26 @@ com motivo "sem fala".
 Palavra que fica no vídeo mas não deve aparecer na legenda (nome repetido, palavra que o
 texto na tela já mostra): `ed sem-legenda "$PRJ" 40-42` (`--volta` desfaz).
 
+**Regras que vieram de erros reais (valem sempre):**
+- *Escolha de tomada*: a regra é ficar com a última, mas antes compare as tomadas com o
+  roteiro, o nome do produto ou do evento e o que a pessoa quis dizer. Fique com a que diz
+  certo ("Descomplicando Instagram para Podólogas" e não "para a podóloga"), olha pra
+  câmera e termina com a última palavra forte.
+- *Texto na tela é a fala dela*: título, cascata, palavra de impacto e card usam as palavras
+  que ela fala naquele momento, sem sinônimo nem resumo. Nunca invente número, valor ou
+  dado que ela não diz. Data entra direto (nada de contador subindo até o número). Não use
+  os emojis de calendário (mostram uma data própria); use o despertador ou nada.
+- *Jeito de falar da cliente*: não corrija o português dela no texto da tela ("A menos de
+  dois anos atrás" fica assim). Na dúvida, pergunte.
+- *Uma coisa por vez*: com palavra de impacto, cascata ou texto na tela a legenda some
+  sozinha (`"legenda_com_texto": true` nos ajustes desliga isso).
+- *Abertura*: o vídeo abre com a pessoa na tela. Não cubra o rosto no primeiro segundo com
+  imagem ou tela cheia.
+- *Som*: os sons automáticos entram 0,2 s antes da palavra e baixinhos (até 0,2), pra não
+  cair em cima de consoante fraca e parecer sílaba comida.
+- *Emendas*: o `ed revisar` lista "emendas em cima de voz". Ouça cada uma: pode ser ponta
+  de palavra cortada ou resto de outra tomada colado.
+
 **Passar a vez pra pessoa (sempre, ao fim de cada rodada de edição).** Rode
 `ed entregar "$PRJ"` e mande no chat, com o endereço da interface, os 4 passos:
 1. "a primeira edição está pronta em <endereço>"

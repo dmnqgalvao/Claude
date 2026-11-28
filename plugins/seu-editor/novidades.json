@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.17.0",
+    "itens": [
+      "fim de cada trecho pela onda do áudio: não come mais a última letra (Instagra_, WhatsAp_)",
+      "emenda em cima de voz cai no ponto mais baixo da onda e aparece na revisão pra ouvir",
+      "conferência pega repetição dos dois lados da emenda (para transformar os, para transformar os)",
+      "régua mais justa pra palavra esticada que esconde repetição",
+      "sons automáticos entram antes da palavra e mais baixos",
+      "legenda some quando tem texto grande na tela (uma coisa por vez)",
+      "clipe inserido pula o 1º quadro preto; exportação com muitos clipes não trava no Mac",
+      "regras de texto: só palavras dela na tela, sem número inventado, data sem contador, tomada com o texto certo"
+    ]
+  },
+  {
     "versao": "0.16.0",
     "itens": [
       "emendas apertadas pela onda do áudio: sem quadros parados, virados ou som solto antes e depois da fala",
