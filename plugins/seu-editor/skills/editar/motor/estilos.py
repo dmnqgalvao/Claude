@@ -74,19 +74,19 @@ VISUAL_PADRAO = {
 }
 
 # Legenda no padrão das edições de referência (análise dos projetos do CapCut):
-# 2 a 3 palavras, uma linha, minúsculas, sem pontuação, branca pequena com sombra
-# leve no terço de baixo, fade em cada bloco. O destaque SUBSTITUI a legenda:
-# a palavra sai do fluxo e aparece sozinha, ~1,8x maior, na fonte de destaque.
+# 2 a 3 palavras, uma linha, minúsculas, sem pontuação, branca de leitura (80 px) com sombra
+# leve um pouco acima do meio (fora da interface do IG), fade em cada bloco. O destaque SUBSTITUI a legenda:
+# a palavra sai do fluxo e aparece sozinha, ~1,45x maior, na fonte de destaque.
 LEGENDA_PADRAO = {
     **VISUAL_PADRAO,
-    "tamanho": 52, "contorno": True, "espessura": 2.5, "cor_contorno": "#292929", "sombra": True,
+    "tamanho": 80, "contorno": True, "espessura": 2.5, "cor_contorno": "#292929", "sombra": True,
     "minusculas": True,
-    "max_caracteres": 22,
+    "max_caracteres": 16,
     "cor_destaque": "#FFFFFF",   # cor da palavra destacada (ou falada, no modo "cor")
     "cor_destaque2": "#FFFFFF",  # segunda cor, alternada com a primeira
     "fonte_destaque": "@destaque",
     "fonte_destaque2": None,     # segunda fonte de destaque, alternada (ex.: serifa e manuscrita)
-    "escala_destaque": 1.8,
+    "escala_destaque": 1.45,
     "modo_destaque": "substitui",  # substitui | cor
     "modo_ativa": "nenhum",      # palavra falada: cor | fundo | nenhum
     "animacao": "fade",          # pop | fade | nenhuma
