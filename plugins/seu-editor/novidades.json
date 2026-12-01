@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.18.0",
+    "itens": [
+      "legenda maior (80 px) e um pouco acima do meio (y 0,64), fora da interface do Instagram",
+      "na meia tela a legenda vai sozinha pra emenda das duas metades, longe do rosto; altura por trecho com legenda.posicoes",
+      "palavra destacada menor (1,45x) pra não quebrar em duas linhas",
+      "regras novas: fala de quem está atrás da câmera nunca entra, só trecho olhando pra frente, ninguém calado olhando pra baixo, close em quem fala nos vídeos em dupla, meia tela nunca vazia, antes e depois abrindo com o vídeo antigo"
+    ]
+  },
+  {
     "versao": "0.17.0",
     "itens": [
       "fim de cada trecho pela onda do áudio: não come mais a última letra (Instagra_, WhatsAp_)",
