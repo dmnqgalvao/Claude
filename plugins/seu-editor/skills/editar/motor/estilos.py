@@ -239,6 +239,56 @@ def max_letras(visual, largura_util=900):
     return max(6, int(largura_util / (tam * fator)))
 
 
+# Legenda "jeito Domi" (publi, anúncio, documentário, vlog de série): pequena, branca, sem
+# caixa nem contorno, sombra leve, no centro na altura do peito, 1 a 4 palavras; a palavra-
+# chave substitui a legenda em outra fonte, 2x maior
+LEGENDA_DOMI = {"tamanho": 46, "contorno": False, "sombra": True, "fundo": "nenhum", "cor": "#FFFFFF",
+                "minusculas": False, "caixa_alta": False, "palavras": 3, "max_caracteres": 22,
+                "animacao": "fade", "modo_destaque": "substitui", "escala_destaque": 2.0, "formato": "corrida"}
+
+# Receita por tipo de vídeo (medida nas edições dela). legenda: domi | pontual | nenhuma
+#   pontual = sem legenda corrida; o Claude escreve só gancho, palavra de impacto, itens,
+#   datas/valores e CTA como camadas de texto
+TIPOS = {
+    "opiniao":      {"nome": "opinião / fala crua", "velocidade": 1.25, "ritmo": "domi", "zoom": 1.12, "legenda": "pontual", "sons": True},
+    "dica":         {"nome": "dica / lista / aviso", "velocidade": 1.15, "ritmo": "domi", "zoom": 1.2, "legenda": "pontual", "sons": True},
+    "venda":        {"nome": "venda / lançamento", "velocidade": 1.2, "ritmo": "domi", "zoom": 1.2, "legenda": "pontual", "sons": True},
+    "anuncio":      {"nome": "anúncio", "velocidade": 1.25, "ritmo": "domi", "zoom": 1.2, "legenda": "domi", "sons": True},
+    "publi":        {"nome": "publi lifestyle / lugar", "velocidade": 1.1, "ritmo": "domi", "zoom": 1.15, "legenda": "domi", "sons": True},
+    "historia":     {"nome": "fala + fotos (história)", "velocidade": 1.2, "ritmo": "domi", "zoom": 1.3, "legenda": "pontual", "sons": True},
+    "documentario": {"nome": "documentário / notícia", "velocidade": 1.15, "ritmo": "domi", "zoom": 1.12, "legenda": "domi", "sons": False},
+    "depoimento":   {"nome": "depoimento / reflexão", "velocidade": 1.1, "ritmo": "calmo", "zoom": 1.25, "legenda": "pontual", "sons": False},
+    "vlog":         {"nome": "vlog falado", "velocidade": 1.2, "ritmo": "acelerado", "zoom": 0, "legenda": "domi", "sons": False},
+    "receita":      {"nome": "receita", "velocidade": 1.0, "ritmo": "natural", "zoom": 0, "legenda": "pontual", "sons": False},
+    "andando":      {"nome": "dica andando", "velocidade": 1.1, "ritmo": "domi", "zoom": 0, "legenda": "pontual", "sons": True},
+    "narrado":      {"nome": "narrado com imagens", "velocidade": 1.0, "ritmo": "domi", "zoom": 0, "legenda": "domi", "sons": False},
+}
+
+
+def aplicar_tipo(proj, tipo):
+    """Põe velocidade, ritmo, zoom, legenda e sons da receita do tipo de vídeo."""
+    from . import projeto as P
+    t = TIPOS[tipo]
+    aj = proj.setdefault("ajustes", {})
+    aj["tipo"] = tipo
+    aj["velocidade"] = t["velocidade"]
+    aj["ritmo"] = t["ritmo"]
+    aj.update(P.RITMOS[t["ritmo"]])
+    zc = aj.setdefault("zoom_cortes", {"intensidade": 1.18, "frequencia": 0.45})
+    zc["ativo"] = bool(t["zoom"])
+    if t["zoom"]:
+        zc["intensidade"] = t["zoom"]
+    aj["sons_auto"] = t["sons"]
+    leg = proj.setdefault("legenda", {})
+    if t["legenda"] == "domi":
+        leg["ativa"] = True
+        leg["posicao"] = 0.6
+        leg.setdefault("visual", {}).update(LEGENDA_DOMI)
+    else:
+        leg["ativa"] = False
+    return t
+
+
 def estilos_para_interface(dados=None):
     return {
         "fontes": todas_as_fontes(dados), "kits": KITS, "paleta": PALETA_PADRAO,
@@ -246,7 +296,7 @@ def estilos_para_interface(dados=None):
         "impacto": IMPACTO, "textos": TEXTOS, "cascata": CASCATA, "desenhos": DESENHOS, "entradas": ENTRADAS,
         "filtros_cor": _filtros_cor(dados), "sons": sons_disponiveis(dados),
         "sons_mapa": SONS_MAPA, "sons_momentos": SONS_MOMENTOS,
-        "modelos_gancho": MODELOS_GANCHO,
+        "modelos_gancho": MODELOS_GANCHO, "tipos": TIPOS, "legenda_domi": LEGENDA_DOMI,
         "icones_gancho": ICONES_GANCHO,
     }
 
@@ -258,7 +308,7 @@ EXT_SONS = (".wav", ".mp3", ".m4a", ".aac", ".ogg")
 # qual som entra em cada momento quando os sons automáticos estão ligados
 # (destaque alterna entre os dois da lista)
 SONS_MAPA = {"destaque": ["pop", "clique"], "palavra": "pop", "texto": "clique", "foto": "camera",
-             "cta": "pop", "volume": 1.0}
+             "cta": "ding", "volume": 1.0}
 SONS_MOMENTOS = [("destaque", "palavra em destaque na legenda"), ("palavra", "palavra-chave grande e cascata"),
                  ("texto", "texto na tela"), ("foto", "foto ou vídeo que entra"), ("cta", "botão de chamada")]
 

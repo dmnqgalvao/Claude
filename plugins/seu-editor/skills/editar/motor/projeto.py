@@ -16,6 +16,9 @@ import time
 from . import estilos as E
 
 RITMOS = {
+    # domi: medido nas edições dela no CapCut. Sai pausa a partir de ~0,2 s e sobra um
+    # colchão de 0,05 a 0,1 s; ela não corta colado
+    "domi": {"pausa_max": 0.20, "folga": 0.08},
     "seco": {"pausa_max": 0.14, "folga": 0.05},
     "calmo": {"pausa_max": 0.70, "folga": 0.16},
     "natural": {"pausa_max": 0.40, "folga": 0.10},
@@ -199,7 +202,7 @@ def rosto_na_tela(arquivo, ajustar=False):
 def projeto_padrao(video, nome, marca=None):
     """video: um caminho ou uma lista de caminhos (takes, clipes de vlog, narração)."""
     marca = marca or {}
-    ritmo = marca.get("ritmo") if marca.get("ritmo") in RITMOS else "seco"
+    ritmo = marca.get("ritmo") if marca.get("ritmo") in RITMOS else "domi"
     caminhos = video if isinstance(video, (list, tuple)) else [video]
     arquivos = montar_arquivos(caminhos)
     return normalizar({
@@ -210,8 +213,8 @@ def projeto_padrao(video, nome, marca=None):
         "info": info_do_projeto(arquivos),
         "palavras": [],
         "ajustes": {"ritmo": ritmo, "cortar_pausas": True, **RITMOS[ritmo],
-                    "velocidade": 1.0,
-                    "zoom_cortes": {"ativo": True, "intensidade": 1.3, "frequencia": 0.35},
+                    "velocidade": 1.2,        # ela nunca entrega fala abaixo de ~1,2x
+                    "zoom_cortes": {"ativo": True, "intensidade": 1.18, "frequencia": 0.45},
                     "sons_auto": True},
         "legenda": {
             "ativa": True,

@@ -435,7 +435,7 @@
     return {
       k: "img" + c.id + hash(src + (c.proporcao || "") + (c.moldura || "") + (c.esfumar || 0)), z: 30, id: c.id,
       criar() {
-        const el = document.createElement("div"); el.className = "m-cartao moldura-" + (c.moldura || "polaroid");
+        const el = document.createElement("div"); el.className = "m-cartao moldura-" + (c.moldura || "nenhuma");
         el.innerHTML = `<img src="${src}" alt="">`;
         esfumar(el, c);
         if (c.proporcao) { el.firstChild.style.aspectRatio = c.proporcao; el.firstChild.style.objectFit = "cover"; }
@@ -443,7 +443,7 @@
       },
       atualizar(el, t) {
         el.style.width = ((c.tamanho || .34) * W) + "px";
-        posicionar(el, c, envelope(c, t, c.entrada || "pop"), movimento(c, t));
+        posicionar(el, c, envelope(c, t, c.entrada || "nenhuma"), movimento(c, t));
         return "";
       },
     };

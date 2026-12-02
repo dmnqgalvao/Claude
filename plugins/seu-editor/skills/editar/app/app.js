@@ -8,6 +8,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 const RITMOS = {
+  domi: { pausa_max: 0.20, folga: 0.08 },
   seco: { pausa_max: 0.14, folga: 0.05 },
   calmo: { pausa_max: 0.70, folga: 0.16 },
   natural: { pausa_max: 0.40, folga: 0.10 },
@@ -115,6 +116,7 @@ async function recarregar() {
 }
 
 function tudo() {
+  desenharTipos();
   desenharControles();
   desenharTranscricao();
   desenharKits();
@@ -1236,6 +1238,27 @@ function verGancho() {
   cartao.addEventListener("click", e => { if (e.target.id !== "g-ativo" && e.target.closest("button, .pilula, .modelo-g, input, select, textarea, summary")) dispara(); });
   cartao.addEventListener("focusin", dispara);
 })();
+
+/* ============================================================ tipo de vídeo (receita) */
+function desenharTipos() {
+  const alvo = $("#tipos"); if (!alvo || !S.estilos.tipos) return;
+  const atual = S.proj.ajustes.tipo || "";
+  alvo.innerHTML = Object.entries(S.estilos.tipos).map(([k, t]) =>
+    `<button type="button" class="pilula${k === atual ? " ativa" : ""}" data-v="${k}">${esc(t.nome)}</button>`).join("");
+  alvo.onclick = e => {
+    const k = e.target.closest(".pilula")?.dataset.v; if (!k) return;
+    const t = S.estilos.tipos[k], aj = S.proj.ajustes;
+    aj.tipo = k; aj.velocidade = t.velocidade; aj.ritmo = t.ritmo; Object.assign(aj, RITMOS[t.ritmo] || {});
+    const zc = aj.zoom_cortes ||= { intensidade: 1.18, frequencia: .45 };
+    zc.ativo = !!t.zoom; if (t.zoom) zc.intensidade = t.zoom;
+    aj.sons_auto = t.sons;
+    const leg = S.proj.legenda;
+    if (t.legenda === "domi") { leg.ativa = true; leg.posicao = .6; Object.assign(leg.visual, S.estilos.legenda_domi); }
+    else leg.ativa = false;
+    aviso(`receita de ${t.nome} aplicada: ${String(t.velocidade).replace(".", ",")}x, legenda ${t.legenda === "domi" ? "pequena no centro" : t.legenda === "pontual" ? "só nos momentos-chave" : "desligada"}`);
+    tudo(); mudou();
+  };
+}
 
 /* ============================================================ modelos de abertura (gancho) */
 const DESENHO_MODELO = {

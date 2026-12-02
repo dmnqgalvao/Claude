@@ -141,6 +141,8 @@ def calcular_segmentos(proj):
         saida.append({"ini": round(ini, 3), "fim": round(fim, 3), "out": round(acumulado, 4), "vel": vel, "zoom": 1.0,
                       "arq": arq})
         acumulado += (fim - ini) / vel
+    if (aj.get("zoom_cortes") or {}).get("ativo"):
+        saida = dividir_longos(saida, palavras, proj=proj)
     zoom_nos_cortes(saida, aj.get("zoom_cortes") or {}, palavras)
     return saida
 
@@ -243,11 +245,44 @@ def _frases_dos_segmentos(segs, palavras):
             ant = vivas[k]
             k += 1
         prim = vivas[k] if k < len(vivas) and vivas[k]["ini"] < s["fim"] else None
-        if i > 0 and (prim is None or ant is None or PONTUACAO_FINAL.search(ant["t"].strip())
+        if i > 0 and (s.get("troca") or prim is None or ant is None or PONTUACAO_FINAL.search(ant["t"].strip())
                       or prim["ini"] - ant["fim"] > 1.2 or s.get("arq") != segs[i - 1].get("arq")):
             frase += 1
         ids.append(frase)
     return ids
+
+
+def dividir_longos(segs, palavras, limite=5.0, proj=None):
+    """Fala de mais de ~5 s sem corte: corta sem tirar nada, só pra trocar a câmera (ela
+    faz isso no CapCut). O corte cai no maior respiro entre duas palavras perto do meio."""
+    vivas = [p for p in palavras if not p.get("cortada")]
+    out = []
+    for s in segs:
+        pedacos = [s]
+        while pedacos[-1]["fim"] - pedacos[-1]["ini"] > limite:
+            atual = pedacos[-1]
+            dentro = [p for p in vivas if atual["ini"] < p["ini"] and p["fim"] < atual["fim"]]
+            meio = (atual["ini"] + atual["fim"]) / 2
+            largura = (atual["fim"] - atual["ini"]) * 0.3
+            cands = [k for k in range(len(dentro) - 1)
+                     if abs((dentro[k]["fim"] + dentro[k + 1]["ini"]) / 2 - meio) < largura]
+            if not cands:
+                break
+            # o lugar mais silencioso entre duas palavras (respiro), pela onda quando tiver
+            from . import energia as EN
+            e = EN.carregar(proj) if proj else None
+            def nota(k):
+                t = (dentro[k]["fim"] + dentro[k + 1]["ini"]) / 2
+                v = EN.db_em(e, t) if e else None
+                return (v if v is not None else 0) - 40 * (dentro[k + 1]["ini"] - dentro[k]["fim"])
+            k = min(cands, key=nota)
+            corte = round((dentro[k]["fim"] + dentro[k + 1]["ini"]) / 2, 3)
+            vel = atual["vel"]
+            a = dict(atual, fim=corte)
+            b = dict(atual, ini=corte, out=round(atual["out"] + (corte - atual["ini"]) / vel, 4), troca=True)
+            pedacos[-1:] = [a, b]
+        out += pedacos
+    return out
 
 
 def zoom_nos_cortes(segs, cfg, palavras=()):

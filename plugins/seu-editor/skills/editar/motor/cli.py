@@ -659,6 +659,18 @@ def cmd_revisao(a):
     R.entregar(a.projeto) if a.nova_rodada else None
 
 
+def cmd_tipo(a):
+    from . import estilos as E
+    if a.tipo not in E.TIPOS:
+        sys.exit("tipos: " + ", ".join(f"{k} ({v['nome']})" for k, v in E.TIPOS.items()))
+    proj = P.carregar(a.projeto)
+    t = E.aplicar_tipo(proj, a.tipo)
+    P.salvar(a.projeto, proj)
+    print(f"tipo {a.tipo}: {t['nome']} · {t['velocidade']}x · ritmo {t['ritmo']} · "
+          f"zoom {t['zoom'] or 'sem'} · legenda {t['legenda']} · sons {'sim' if t['sons'] else 'não'}")
+    print("leia referencias/estilo-domi.md, seção do tipo, antes de montar textos e insertos")
+
+
 def cmd_versao(a):
     from . import versao as V
     print(json.dumps(V.checar(dados_dir(), forcar=a.agora), ensure_ascii=False))
@@ -971,6 +983,7 @@ def main(argv=None):
     s.add_argument("--enquadramento", choices=["preencher", "ajustar"])
     s.add_argument("--sem-legenda", action="store_true"); s.set_defaults(f=cmd_ajustar)
     s = sub.add_parser("versao"); s.add_argument("--agora", action="store_true"); s.set_defaults(f=cmd_versao)
+    s = sub.add_parser("tipo"); s.add_argument("projeto"); s.add_argument("tipo"); s.set_defaults(f=cmd_tipo)
     s = sub.add_parser("entregar"); s.add_argument("projeto"); s.set_defaults(f=cmd_entregar)
     s = sub.add_parser("revisao"); s.add_argument("projeto"); s.add_argument("--nova-rodada", action="store_true")
     s.set_defaults(f=cmd_revisao)

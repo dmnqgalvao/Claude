@@ -1,5 +1,17 @@
 [
   {
+    "versao": "0.19.0",
+    "itens": [
+      "estilo de edição da Domi medido em 18 timelines do CapCut e 12 vídeos finais vira o padrão da ferramenta",
+      "tipo de vídeo com receita (opinião, dica, venda, anúncio, publi, história, documentário, depoimento, vlog, receita, andando, narrado), na interface e no chat",
+      "ritmo jeito domi: tira pausa a partir de 0,2 s sem corte colado; velocidade padrão 1,2x",
+      "zoom de duas câmeras por bloco de ideia, com corte só pra trocar câmera em fala longa",
+      "legenda jeito domi: pequena, branca, sem contorno, no centro, palavra-chave em outra fonte",
+      "insertos sem moldura e em corte seco; ding na marca e no CTA",
+      "instruções enxutas: o Claude lê o estilo e os comandos só quando precisa (gasta menos)"
+    ]
+  },
+  {
     "versao": "0.18.1",
     "itens": [
       "a página não desce mais sozinha quando o vídeo toca: o texto acompanha a fala dentro da própria caixa, e dá pra desligar"
