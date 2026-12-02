@@ -239,6 +239,7 @@ textarea:focus, input[type=text]:focus { outline: 2px solid var(--rosa); border-
 .transcricao {
   background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio);
   padding: 22px 24px; font-size: 19px; line-height: 2.05; user-select: none;
+  max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;   /* rola só aqui dentro */
 }
 .transcricao .paragrafo { margin: 0 0 10px; }
 .w { padding: 2px 3px; border-radius: 7px; cursor: pointer; transition: background .12s, color .12s; position: relative; }

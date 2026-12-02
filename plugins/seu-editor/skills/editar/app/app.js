@@ -235,6 +235,11 @@ function desenharQuadro() {
 }
 
 let palavraAgora = null;
+(function vigiarCaixaTexto() {
+  const caixa = $("#transcricao"); if (!caixa) return;
+  for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) caixa.addEventListener(ev, () => { caixa._mexeu = Date.now(); }, { passive: true });
+  try { S.seguirTexto = localStorage.getItem("seu-editor-seguir-texto") !== "nao"; } catch {}
+})();
 function marcarPalavraAtual() {
   const t = video.currentTime;
   let achada = null;
@@ -245,9 +250,13 @@ function marcarPalavraAtual() {
   const el = achada !== null ? document.querySelector(`.w[data-i="${achada}"]`) : null;
   if (el) {
     el.classList.add("agora");
-    if (!video.paused && S.aba === "cortes") {
-      const r = el.getBoundingClientRect();
-      if (r.top < 140 || r.bottom > innerHeight - 40) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    // acompanha a fala só dentro da caixa da transcrição, nunca rola a página; para de
+    // acompanhar por 5 s quando a pessoa mexe na caixa
+    const caixa = $("#transcricao");
+    if (!video.paused && S.aba === "cortes" && S.seguirTexto !== false && Date.now() - (caixa._mexeu || 0) > 5000) {
+      const rc = caixa.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (r.top < rc.top + 30 || r.bottom > rc.bottom - 30)
+        caixa.scrollTo({ top: caixa.scrollTop + (r.top - rc.top) - caixa.clientHeight / 2, behavior: "smooth" });
     }
   }
 }
@@ -1620,6 +1629,8 @@ $("#ritmos").onclick = e => { const r = e.target.dataset.ritmo; if (!r) return; 
 $("#r-pausa").oninput = e => { Object.assign(S.proj.ajustes, { pausa_max: +e.target.value, ritmo: "personalizado" }); mudou({ transcricao: true }); };
 $("#r-folga").oninput = e => { Object.assign(S.proj.ajustes, { folga: +e.target.value, ritmo: "personalizado" }); mudou(); };
 $("#c-pausas").onchange = e => { S.proj.ajustes.cortar_pausas = e.target.checked; mudou({ transcricao: true }); };
+$("#seguir-texto").checked = S.seguirTexto !== false;
+$("#seguir-texto").onchange = e => { S.seguirTexto = e.target.checked; try { localStorage.setItem("seu-editor-seguir-texto", e.target.checked ? "sim" : "nao"); } catch {} };
 $("#modos").onclick = e => { const m = e.target.closest(".pilula")?.dataset.modo; if (!m) return; S.modo = m; desenharControles(); desenharTranscricao(); };
 $("#cortes-claude").onclick = e => {
   const m = e.target.dataset.desfazer; if (m === undefined) return;

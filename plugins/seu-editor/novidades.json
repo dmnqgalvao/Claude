@@ -1,5 +1,11 @@
 [
   {
+    "versao": "0.17.1",
+    "itens": [
+      "a página não desce mais sozinha quando o vídeo toca: o texto acompanha a fala dentro da própria caixa, e dá pra desligar"
+    ]
+  },
+  {
     "versao": "0.17.0",
     "itens": [
       "fim de cada trecho pela onda do áudio: não come mais a última letra (Instagra_, WhatsAp_)",
