@@ -215,7 +215,7 @@ def projeto_padrao(video, nome, marca=None):
                     "sons_auto": True},
         "legenda": {
             "ativa": True,
-            "posicao": 0.70,           # altura do centro da legenda (0 = topo, 1 = base)
+            "posicao": 0.64,           # altura do centro da legenda (0 = topo, 1 = base); fora da interface do Instagram
             "sem_pontuacao": True,
             "visual": dict(E.LEGENDA_PADRAO, **(marca.get("legenda") or {})),
         },

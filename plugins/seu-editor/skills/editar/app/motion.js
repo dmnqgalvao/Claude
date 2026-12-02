@@ -102,14 +102,19 @@
             tamanho: v0.tamanho * (v0.escala_destaque || 1.8), modo_ativa: "nenhum" };
     }
     const comFundo = v.fundo && v.fundo !== "nenhum";
-    const chave = "leg" + hash(JSON.stringify(v) + b.ini_out + (b.destaque ? "D" : "") + b.palavras.map(w => w.t + (w.destaque ? "*" : "")).join(" ") + leg.posicao);
+    // altura da legenda: faixa manual (legenda.posicoes [[ini, fim, y]]) > emenda da meia tela > altura normal
+    const faixa = (leg.posicoes || []).find(q => b.ini_out >= q[0] - 1e-3 && b.ini_out < q[1]);
+    const meia = (ctx.plano && ctx.plano.camadas || []).some(c => c.modo === "metade" && (c.tipo === "video" || c.tipo === "imagem")
+      && b.ini_out + .05 >= c.ini_out && b.ini_out + .05 < c.fim_out);
+    const posLeg = faixa ? faixa[2] : (meia && leg.posicao_metade !== null ? (leg.posicao_metade ?? 0.49) : leg.posicao);
+    const chave = "leg" + hash(JSON.stringify(v) + b.ini_out + (b.destaque ? "D" : "") + b.palavras.map(w => w.t + (w.destaque ? "*" : "")).join(" ") + posLeg);
     return {
       k: chave, z: 90,
       criar() {
         const el = document.createElement("div");
         el.className = "m-leg";
         aplicarVisual(el, v);
-        el.style.top = (leg.posicao * H) + "px";
+        el.style.top = (posLeg * H) + "px";
         b.palavras.forEach((w, j) => {
           const sp = document.createElement("span");
           sp.textContent = w.t;

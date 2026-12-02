@@ -329,12 +329,16 @@ precisar de troca de plano no meio, é sinal de que a pontuação veio errada. N
 pessoa recortada ou vídeo só de narração com imagens, desligue (`--zoom-cortes 1`). Na
 frase de maior ênfase, faça uma escada de zoom: `{"tipo":"efeito","efeito":"escada","palavra":N,"duracao":2.5}`.
 
-**Legenda corrida.** 2 a 3 palavras, uma linha, minúsculas, sem pontuação, branca e pequena
-no terço de baixo, sempre no mesmo lugar, com fade em cada bloco (já é o padrão). Nos
+**Legenda corrida.** 2 a 3 palavras, uma linha, minúsculas, sem pontuação, branca, com fade
+em cada bloco (já é o padrão). Tamanho de leitura no celular (~80 a 90 px numa tela de 1080)
+e um pouco acima do meio (y 0,64): mais embaixo a interface do Instagram cobre. Na meia tela
+ela vai sozinha pra emenda das duas metades (y 0,49), nunca em cima do rosto; `legenda.posicao_metade`
+muda essa altura (null desliga) e `legenda.posicoes` (`[[ini, fim, y], ...]`, em segundos do
+vídeo final) fixa uma altura num trecho. A palavra destacada (1,45x) não pode quebrar em duas linhas. Nos
 vídeos que não pedem legenda corrida (frase, documentário com narração, vídeos com texto
 forte só nos momentos-chave), desligue com `--sem-legenda` e use cascata.
 
-**Destaque.** A palavra destacada aparece sozinha, ~1,8× maior, na fonte de destaque, no
+**Destaque.** A palavra destacada aparece sozinha, ~1,45× maior, na fonte de destaque, no
 lugar da legenda. Marque com `ed destacar`:
 - o conceito-chave (substantivo, nunca verbo de ligação nem artigo), 1 a 2 palavras
 - itens de lista e ordinais ("primeiro", "segundo", "terceiro")
@@ -477,6 +481,33 @@ texto na tela já mostra): `ed sem-legenda "$PRJ" 40-42` (`--volta` desfaz).
   cair em cima de consoante fraca e parecer sílaba comida.
 - *Emendas*: o `ed revisar` lista "emendas em cima de voz". Ouça cada uma: pode ser ponta
   de palavra cortada ou resto de outra tomada colado.
+- *Só quem está em cena fala* (Domi, revisão da Mada, 01/12/2026: "erros crassos, de
+  iniciante"): fala de quem está atrás da câmera nunca entra. Direção ("isso", "vai de novo",
+  "fala assim…"), leitura da pergunta pro entrevistado, ensaio, risada de erro: tudo sai. Essa
+  voz chega bem mais baixa que a do microfone de lapela (15 a 25 dB) e com outro timbre;
+  desconfie de qualquer palavra baixa entre as falas e confira de ouvido.
+- *Olhando pra frente*: só entra trecho em que a pessoa olha pra câmera (ou pra quem
+  conversa com ela em cena) falando. Olhando pro celular, pras mãos, pro lado, coçando o
+  rosto, rindo do erro, mão da equipe entrando no quadro: troque de tomada, corte, ou cubra
+  com b-roll (filmagem do lugar, imagem que explica) por cima da fala.
+- *Dois em cena sem falar*: nunca os dois olhando pra baixo calados (parece erro de edição).
+  Pergunta lida por voz de IA ou narração por cima: use só o trecho em que os dois olham pra
+  frente e, se faltar tempo, desacelere esse trecho (até 2x) pra caber a voz. Na abertura, um
+  título curto e grande acima das cabeças, não a frase inteira em letra pequena.
+- *Vídeo em dupla ou conversa*: o plano não fica parado no aberto o vídeo inteiro. Close em
+  quem está falando (do arquivo original em 4K quando tiver, pra não perder nitidez), plano a
+  dois quando a conversa alterna rápido ou um reage ao outro, troca de plano só no respiro
+  entre frases. Carimbo de resposta no peito, nunca em cima do rosto; dois textos no mesmo
+  lugar se revezando encavalam no fade, separe a altura.
+- *Meia tela nunca vazia*: o painel de cima entra junto com o conteúdo (nada de segundos de
+  fundo escuro com um título pequeno esperando o item). Fundo de painel é filmagem real e clara
+  do lugar, não textura escurecida. Foto torta flutuando em cima da cabeça não entra.
+- *Título e legenda não dividem a mesma altura*: o título de abertura vai pro painel ou pro
+  terço de cima quando a legenda estiver na emenda.
+- *Antes e depois*: quando existe o vídeo antigo, ele abre o vídeo com o som dele, e depois
+  aparece sem som (emoldurado na meia tela) enquanto a pessoa relembra o caso. O foco é o novo.
+- *Assista como editor antes de entregar*: folha de quadros a 1 por segundo do vídeo inteiro
+  e olhe cada quadro procurando o que está acima, além de ouvir.
 
 **Passar a vez pra pessoa (sempre, ao fim de cada rodada de edição).** Rode
 `ed entregar "$PRJ"` e mande no chat, com o endereço da interface, os 4 passos:
