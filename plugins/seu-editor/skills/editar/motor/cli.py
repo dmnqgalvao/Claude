@@ -635,6 +635,11 @@ def cmd_regravacoes(a):
     else:
         if a.refazer:
             R.desfazer(pal)
+            # devolve palavra que a regra antiga de hesitação cortou por engano ("um")
+            from .transcrever import HESITACAO, normalizar
+            for p in pal:
+                if p.get("motivo") == "hesitação" and p.get("origem") == "auto" and not HESITACAO.match(normalizar(p["t"])):
+                    p.update(cortada=False); p.pop("motivo", None); p.pop("origem", None)
         achados = R.detectar(pal)
         for motivo, i, f, txt in achados:
             print(f"{motivo:11} {i}-{f}: {txt}")

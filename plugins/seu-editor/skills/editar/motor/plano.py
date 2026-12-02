@@ -122,6 +122,8 @@ def calcular_segmentos(proj):
         segs = novos
 
     segs = apertar_emendas(segs, palavras, proj)
+    if cortar_pausas:
+        segs = pausas_pela_onda(segs, proj, pausa_max, folga)
     segs = encaixar_arquivos(proj, segs)
     vel = max(0.5, min(2.0, float(aj.get("velocidade", 1.0))))
     saida = []
@@ -145,6 +147,59 @@ def calcular_segmentos(proj):
         saida = dividir_longos(saida, palavras, proj=proj)
     zoom_nos_cortes(saida, aj.get("zoom_cortes") or {}, palavras)
     return saida
+
+
+def _esticada(p):
+    """Palavra mais longa que o normal pro número de letras: tem silêncio grudado nela."""
+    letras = len(re.sub(r"\W", "", p["t"]))
+    return (p["fim"] - p["ini"]) > 0.08 * letras + 0.24
+
+
+def _protegida(proj, a, b):
+    """Silêncio [a, b] dentro de uma palavra de tamanho normal é fala baixinha ou arrastada,
+    não pausa: fica. Dentro de palavra esticada além do normal, é respiro grudado e sai."""
+    for p in proj.get("palavras", []):
+        if p.get("cortada") or p["fim"] <= a + 0.02 or p["ini"] >= b - 0.02:
+            continue
+        if not _esticada(p):
+            return True
+    return False
+
+
+def pausas_pela_onda(segs, proj, pausa_max, folga):
+    """O reconhecimento estica palavras ("Que", "Mas", "e") por cima do silêncio que vem
+    antes ou depois, e aí a pausa não aparece entre as palavras. Aqui o silêncio é medido
+    na onda: todo trecho calado mais longo que a pausa máxima (mínimo 0,24 s, como ela corta)
+    sai, deixando a folga de cada lado."""
+    from . import energia as EN
+    e = EN.carregar(proj)
+    if not e or proj.get("ajustes", {}).get("pausas_onda") is False:
+        return segs
+    db, passo, lim = e["db"], e["passo"], EN.limiar_voz(e)
+    minimo = max(0.24, pausa_max) + 2 * folga
+    out = []
+    for ini, fim in segs:
+        atual = ini
+        i, i1 = int(ini / passo) + 1, int(fim / passo) - 1
+        calado, picos = None, 0
+        while i <= i1:
+            if db[i] < lim:
+                calado = i if calado is None else calado
+                picos = 0
+            elif calado is not None and picos < 3:
+                picos += 1          # estalo ou respiração de até 30 ms não quebra o silêncio
+            else:
+                if calado is not None:
+                    fim_cal = i - picos
+                    if (fim_cal - calado) * passo >= minimo:
+                        a, b = calado * passo + folga, fim_cal * passo - folga
+                        if a - atual >= 0.12 and not _protegida(proj, a, b):
+                            out.append([round(atual, 3), round(a, 3)])
+                            atual = b
+                calado, picos = None, 0
+            i += 1
+        out.append([round(atual, 3), round(fim, 3)])
+    return [s for s in out if s[1] - s[0] >= 0.12]
 
 
 def apertar_emendas(segs, palavras, proj):
@@ -186,8 +241,13 @@ def apertar_emendas(segs, palavras, proj):
             fim = EN.vale(e, fim, limite) if fv >= limite - 0.005 else min(limite, fv + 0.05)
         else:
             v_fim = EN.voz(e, ult["ini"], fim, acima=10)
+            # palavra de tamanho normal (pode ser só falada baixinho) fica inteira; só a
+            # esticada além do normal (silêncio grudado) é aparada pela voz
+            letras = len(re.sub(r"\W", "", ult["t"]))
+            normal = (ult["fim"] - ult["ini"]) <= 0.11 * letras + 0.3
+            piso_fim = ult["fim"] - 0.03 if normal else ult["ini"] + 0.1
             if v_fim:
-                fim = min(fim, max(v_fim[1] + 0.08, ult["ini"] + 0.1))
+                fim = min(fim, max(v_fim[1] + 0.08, piso_fim))
         if fim - ini >= 0.25:
             out.append([round(ini, 3), round(fim, 3)])
     return out

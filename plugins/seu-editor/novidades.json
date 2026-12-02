@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.19.1",
+    "itens": [
+      "corrigido: o artigo \"um\" era cortado como se fosse hesitação (\"eu tenho um endereço\")",
+      "respiro escondido dentro de palavra esticada sai pela onda do áudio; palavra dita baixinho fica",
+      "ideia regravada com outras palavras em outro take sai (fica a última versão)",
+      "teste cego contra uma publi editada à mão pela Domi: a ferramenta manteve 97% do que ela manteve, e 91% do que a ferramenta mantém ela também manteve"
+    ]
+  },
+  {
     "versao": "0.19.0",
     "itens": [
       "estilo de edição da Domi medido em 18 timelines do CapCut e 12 vídeos finais vira o padrão da ferramenta",

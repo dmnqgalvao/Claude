@@ -182,11 +182,58 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3):
             if fb[0]["ini"] - fa[-1]["fim"] > 300:
                 break
             tb = [_norm(p["t"]) for p in fb[:len(ta) + 4]]
+            conteudo_a = [x for x in ta if x and x not in PEQUENAS]
             if ta and any(parecida(ta[0], x) for x in tb[:3]) and \
-                    sum(1 for x in ta if any(parecida(x, y) for y in tb)) >= max(1, len(ta) - 1):
+                    sum(1 for x in ta if any(parecida(x, y) for y in tb)) >= max(1, len(ta) - 1) and \
+                    all(any(parecida(x, y) for y in tb) for x in conteudo_a):
                 if any([_marcar(p, MOTIVO) for p in fa]):
                     achados.append((MOTIVO, fa[0]["i"], fa[-1]["i"], " ".join(p["t"] for p in fa)))
                 break
+
+    # 7. a mesma ideia regravada com outras palavras (outro take, "5" e "5 opção 2"):
+    #    janela de 6 palavras de conteúdo; se 4 delas voltam juntas mais adiante (até 2,5 min)
+    #    numa janela de 10, a 1ª vez é tentativa velha e sai
+    viv = [p for p in palavras if not p.get("cortada")]
+    cont = [(k, _norm(p["t"])) for k, p in enumerate(viv) if _norm(p["t"]) and _norm(p["t"]) not in PEQUENAS]
+    marcar = set()
+    # número da frase de cada palavra viva (a janela não atravessa fim de frase)
+    nfrase, f = {}, 0
+    for k, p in enumerate(viv):
+        nfrase[k] = f
+        if QUEBRA.search(p["t"]) or (k + 1 < len(viv) and viv[k + 1]["ini"] - p["fim"] > 0.9):
+            f += 1
+    for n in range(len(cont) - 5):
+        janela = cont[n:n + 6]
+        if nfrase[janela[0][0]] != nfrase[janela[-1][0]] and nfrase[janela[-1][0]] - nfrase[janela[0][0]] > 1:
+            continue
+        t0 = viv[janela[-1][0]]["fim"]
+        palav = {w for _, w in janela}
+        for m in range(n + 6, len(cont) - 3):
+            if viv[cont[m][0]]["ini"] - t0 > 150:
+                break
+            seq_dep = [w for _, w in cont[m:m + 10]]
+            comuns = palav & set(seq_dep)
+            perto = viv[cont[m][0]]["ini"] - t0 <= 40
+            # mesma ordem nas duas versões (é a mesma frase reescrita, não assunto parecido)
+            ordem_a = [w for _, w in janela if w in comuns]
+            ordem_b = [w for w in seq_dep if w in comuns]
+            mesma_ordem = ordem_a == sorted(ordem_a, key=lambda w: ordem_b.index(w))
+            if len(comuns) >= 4 or (perto and len(comuns) >= 3 and mesma_ordem):
+                # marca só até o fim da frase onde a janela começa: a frase seguinte pode
+                # ser outra tomada (o começo do próximo arquivo)
+                ultima_frase = nfrase[janela[0][0]]
+                marcar.update(k for k in range(janela[0][0], janela[-1][0] + 1) if nfrase[k] <= ultima_frase)
+                break
+    grupo = []
+    for k in sorted(marcar) + [None]:
+        if k is not None and grupo and k == grupo[-1] + 1:
+            grupo.append(k)
+            continue
+        if len(grupo) >= 4:
+            trecho = viv[grupo[0]:grupo[-1] + 1]
+            if any([_marcar(p, MOTIVO) for p in trecho]):
+                achados.append((MOTIVO, trecho[0]["i"], trecho[-1]["i"], " ".join(p["t"] for p in trecho)))
+        grupo = [k] if k is not None else []
 
     # 6. murmúrio de correção ("não, não, não", "peraí, de novo") e palavra solta entre
     #    pausas longas ("Agora," sozinho): não é conteúdo

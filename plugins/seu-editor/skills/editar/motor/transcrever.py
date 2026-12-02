@@ -22,7 +22,8 @@ PROMPT_BASE = (
 )
 
 HESITACAO = re.compile(
-    r"^(h+u+m+|h+m+|u+m+|hum+|ã+h*|ahn+|a+h+n|é{2,}|e{2,}h*|eh+|uh+|hã+|ãã+|hmm+|uhum)$",
+    # "um" sozinho é artigo ("um endereço"), nunca hesitação: só "uum", "umm", "hum"...
+    r"^(h+u+m+|h+m+|u{2,}m+|u+m{2,}|hum+|ã+h*|ahn+|a+h+n|é{2,}|e{2,}h*|eh+|uh+|hã+|ãã+|hmm+|uhum)$",
     re.IGNORECASE,
 )
 
