@@ -176,7 +176,14 @@ def segunda_escuta(modelo, audio, palavras, prompt, hesitacao, log=print):
     fala = _fala(audio)
     trocas = 0
     resultado = list(palavras)
-    for a, b in blocos_de_fala(fala):
+    # só reescuta onde há sinal de fala escondida: voz sem palavra, palavra esticada além
+    # do normal ou palavra que o leitor ouviu inseguro (corta mais da metade do tempo)
+    suspeitas = [(x + y) / 2 for x, y in buracos(palavras, fala, minimo=0.15)]
+    suspeitas += [(p["ini"] + p["fim"]) / 2 for p in palavras
+                  if p["fim"] - p["ini"] > _duracao_maxima(p["t"]) or p.get("prob", 1) < 0.5]
+    blocos = [(a, b) for a, b in blocos_de_fala(fala) if any(a - 0.2 <= t <= b + 0.2 for t in suspeitas)]
+    log(f"segunda escuta em {len(blocos)} de {len(blocos_de_fala(fala))} blocos de fala")
+    for a, b in blocos:
         dentro = [p for p in resultado if a - 0.1 <= (p["ini"] + p["fim"]) / 2 <= b + 0.1]
         try:
             novas = _ouvir(modelo, audio, a - 0.15, b + 0.15, prompt)

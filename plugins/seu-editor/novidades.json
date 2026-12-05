@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.20.0",
+    "itens": [
+      "transcrição bem mais rápida no Mac com chip Apple (M1, M2, M3, M4), com volta automática pro leitor comum se der problema",
+      "segunda escuta só nos trechos com suspeita de fala escondida, em vez do vídeo inteiro",
+      "vídeo 4K ganha uma cópia leve pra prévia, transcrição e conferência; o original só entra na exportação final",
+      "ao confirmar as alterações, o vídeo final já começa a exportar em segundo plano e costuma estar pronto quando você avisa no chat"
+    ]
+  },
+  {
     "versao": "0.19.1",
     "itens": [
       "corrigido: o artigo \"um\" era cortado como se fosse hesitação (\"eu tenho um endereço\")",

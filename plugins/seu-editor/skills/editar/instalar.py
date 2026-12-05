@@ -19,6 +19,8 @@ import sys
 import venv
 
 PACOTES = ["faster-whisper>=1.1,<2", "av>=12,<16", "playwright>=1.45", "gdown>=5", "onnxruntime>=1.17", "numpy"]
+# Mac com chip Apple: leitor que roda na parte gráfica do chip (opcional; sem ele, segue o faster-whisper)
+EXTRAS_MAC = ["mlx-whisper>=0.4"]
 
 
 def dados():
@@ -77,6 +79,13 @@ def main():
         if r.returncode != 0:
             print(json.dumps({"ok": False, "erro": "a instalação do faster-whisper falhou"}))
             sys.exit(3)
+
+    # Mac com chip Apple: leitor mais rápido; se não instalar, segue tudo no faster-whisper
+    if platform.system() == "Darwin" and platform.machine() in ("arm64", "aarch64"):
+        tem_mlx = subprocess.run([py, "-c", "import mlx_whisper"], capture_output=True).returncode == 0
+        if not tem_mlx:
+            print("instalando o leitor rápido pro chip Apple (só na primeira vez)", file=sys.stderr)
+            subprocess.run([py, "-m", "pip", "install", "-q", *EXTRAS_MAC], check=False)
 
     marca_nav = os.path.join(dados(), "navegador-ok")
     if not os.environ.get("SEU_EDITOR_CHROMIUM") and not os.path.exists(marca_nav):

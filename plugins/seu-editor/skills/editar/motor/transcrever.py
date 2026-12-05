@@ -38,9 +38,8 @@ def transcrever(pasta, modelo="large-v3-turbo", dir_modelos=None, log=print):
     P.escrever_estado(pasta, tarefa="transcrevendo", progresso=0.0,
                       mensagem="carregando o modelo de transcrição")
 
-    from faster_whisper import WhisperModel
-
-    modelo_w = WhisperModel(modelo, device="auto", compute_type="int8", download_root=dir_modelos)
+    from . import leitor as L
+    modelo_w = L.abrir(modelo, dir_modelos, log=log)
     termos = proj.get("termos") or []
     prompt = PROMPT_BASE + (" " + ", ".join(termos) + "." if termos else "")
 

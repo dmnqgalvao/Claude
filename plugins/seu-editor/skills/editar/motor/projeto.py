@@ -95,8 +95,13 @@ def midia_previa(proj):
 
 
 def precisa_proxy(proj):
+    """Cópia leve pra prévia, transcrição e conferência: quando há vários arquivos, narração,
+    ou vídeo maior que Full HD (4K pesa demais pra tocar e reler; o original só entra na
+    exportação final)."""
     arqs = proj.get("arquivos") or []
-    return len(arqs) > 1 or any(a["tipo"] == "audio" for a in arqs)
+    grande = any(a["tipo"] == "video" and max(int((a.get("info") or {}).get("largura") or 0),
+                                              int((a.get("info") or {}).get("altura") or 0)) > 2000 for a in arqs)
+    return len(arqs) > 1 or any(a["tipo"] == "audio" for a in arqs) or grande
 
 
 PROXY_FORMATO = 2

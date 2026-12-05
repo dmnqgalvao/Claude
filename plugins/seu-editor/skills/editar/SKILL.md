@@ -127,6 +127,9 @@ exportação, então a prévia sai igual ao vídeo final). Se a pessoa usar o Sa
 a prévia está diferente do vídeo exportado, peça pra abrir o endereço no Chrome.
 O servidor imprime o endereço (normalmente http://127.0.0.1:4848). Passe pra pessoa se o
 navegador não abrir. Em computador fraco, use `transcrever "$PRJ" --modelo small`.
+No Mac com chip Apple a transcrição roda sozinha no leitor mlx, bem mais rápido (a 1ª vez
+baixa uns 1,6 GB); se ele falhar, segue no leitor comum sem parar. Vídeo 4K ganha uma cópia
+leve pra prévia, transcrição e conferência; o original só entra na exportação final.
 
 Pergunte, sem travar o trabalho, se ela tem fotos, prints ou vídeos pra inserir. Ela pode
 arrastar na aba "camadas", colar um link do Google Drive ali, ou mandar o link no chat:
@@ -323,8 +326,10 @@ Quando ela disser que conferiu ("conferi", "pronto", "pode seguir"), rode
 `ed revisao "$PRJ"`: ele mostra o recado e tudo o que ela mudou desde a entrega (cortes,
 camadas, gancho, legenda, estilo, cor, enquadramento). Use isso pra entender o gosto dela,
 atenda o recado e responda no chat. Se ainda houver ajuste seu, faça, rode
-`ed revisao "$PRJ" --nova-rodada` e repita os 4 passos. Se ela aprovou, exporte o vídeo
-final (ou pergunte se ela quer que você exporte). Se ela disser que conferiu sem ter clicado
+`ed revisao "$PRJ" --nova-rodada` e repita os 4 passos. Se ela aprovou, rode
+`ed final "$PRJ"`: ao confirmar, a interface já começa o vídeo final em segundo plano.
+Se ele estiver pronto e atual, entregue o caminho; se ainda estiver exportando, espere
+(`ed status`); se o projeto mudou depois da confirmação, rode `ed exportar "$PRJ"`. Se ela disser que conferiu sem ter clicado
 em confirmar, o resumo funciona do mesmo jeito.
 
 ## 4. Estilo, fontes e cores

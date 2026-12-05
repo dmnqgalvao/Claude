@@ -241,6 +241,12 @@ def cmd_preencher(a):
 
 def cmd_transcrever(a):
     from . import transcrever as T
+    proj = P.carregar(a.projeto)
+    if P.proxy_desatualizado(proj):
+        # vídeo pesado (4K) ou vários arquivos: cópia leve antes de ouvir
+        P.escrever_estado(a.projeto, tarefa="preparando", mensagem="fazendo uma cópia leve do vídeo")
+        P.gerar_proxy(a.projeto, proj, aviso=lambda m: print(m, file=sys.stderr))
+        P.salvar(a.projeto, proj)
     modelos = os.path.join(dados_dir(), "modelos")
     T.transcrever(a.projeto, modelo=a.modelo, dir_modelos=modelos)
     proj = P.carregar(a.projeto)
@@ -676,6 +682,18 @@ def cmd_tipo(a):
     print("leia referencias/estilo-domi.md, seção do tipo, antes de montar textos e insertos")
 
 
+def cmd_final(a):
+    """O vídeo final que a interface exportou sozinha depois da confirmação ainda vale?"""
+    e = P.ler_estado(a.projeto)
+    arq = e.get("final_pronto")
+    if arq and e.get("final_mtime") and abs(e["final_mtime"] - P.mtime(a.projeto)) < 0.01:
+        print(f"pronto e atual: {os.path.join(a.projeto, arq)}")
+    elif e.get("final_em_andamento"):
+        print("exportando o final em segundo plano; espere terminar (ed status mostra o progresso)")
+    else:
+        print("sem final atual: o projeto mudou depois da confirmação. Rode ed exportar.")
+
+
 def cmd_versao(a):
     from . import versao as V
     print(json.dumps(V.checar(dados_dir(), forcar=a.agora), ensure_ascii=False))
@@ -744,14 +762,14 @@ def cmd_emendas(a):
 def cmd_conferir(a):
     """Reescuta o que vai pro vídeo e acha fala escondida (repetição, tentativa que o
     reconhecimento juntou). Com --corrigir, corta esses pedaços na linha do tempo."""
-    from faster_whisper import WhisperModel, decode_audio
+    from faster_whisper import decode_audio
+    from . import leitor as L
     from . import recuperar as RC
     from . import transcrever as T
     proj = P.carregar(a.projeto)
     plano = PL.montar_plano(proj)
     P.escrever_estado(a.projeto, tarefa="conferindo", mensagem="reescutando o que vai pro vídeo")
-    modelo = WhisperModel(a.modelo, device="auto", compute_type="int8",
-                          download_root=os.path.join(dados_dir(), "modelos"))
+    modelo = L.abrir(a.modelo, os.path.join(dados_dir(), "modelos"), log=lambda m: print(m, file=sys.stderr))
     audio = decode_audio(P.midia_previa(proj), sampling_rate=16000)
     rel = RC.conferir(modelo, audio, proj["palavras"], plano["segmentos"], T.PROMPT_BASE,
                       log=lambda m: print(m, file=sys.stderr))
@@ -988,6 +1006,7 @@ def main(argv=None):
     s.add_argument("--enquadramento", choices=["preencher", "ajustar"])
     s.add_argument("--sem-legenda", action="store_true"); s.set_defaults(f=cmd_ajustar)
     s = sub.add_parser("versao"); s.add_argument("--agora", action="store_true"); s.set_defaults(f=cmd_versao)
+    s = sub.add_parser("final"); s.add_argument("projeto"); s.set_defaults(f=cmd_final)
     s = sub.add_parser("tipo"); s.add_argument("projeto"); s.add_argument("tipo"); s.set_defaults(f=cmd_tipo)
     s = sub.add_parser("entregar"); s.add_argument("projeto"); s.set_defaults(f=cmd_entregar)
     s = sub.add_parser("revisao"); s.add_argument("projeto"); s.add_argument("--nova-rodada", action="store_true")

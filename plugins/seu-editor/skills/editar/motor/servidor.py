@@ -176,6 +176,26 @@ class Estudio(BaseHTTPRequestHandler):
             corpo = self._corpo()
             P.escrever_estado(self.pasta, confirmado=time.time(), recado=(corpo.get("recado") or "").strip() or None,
                               revisao="confirmada", mensagem="alterações confirmadas: avise no chat que conferiu")
+            # já começa o vídeo final em segundo plano: quando o Claude ler a confirmação, ele
+            # está pronto ou quase. Se o projeto mudar depois, o final fica marcado como velho.
+            if self.exportando.acquire(blocking=False):
+                versao = P.mtime(self.pasta)
+                pasta = self.pasta
+
+                def final():
+                    try:
+                        P.escrever_estado(pasta, final_em_andamento=True, final_pronto=None)
+                        render.exportar(pasta, previa=False)
+                        e = P.ler_estado(pasta)
+                        P.escrever_estado(pasta, final_em_andamento=False, final_pronto=e.get("ultimo_export"),
+                                          final_mtime=versao)
+                    except Exception as ex:
+                        P.escrever_estado(pasta, final_em_andamento=False, tarefa=None,
+                                          mensagem="o vídeo final em segundo plano falhou", erro=str(ex)[-1500:])
+                    finally:
+                        self.exportando.release()
+
+                threading.Thread(target=final, daemon=True).start()
             return self._json({"ok": True})
         if rota == "/api/exportar":
             previa = bool(self._corpo().get("previa"))
