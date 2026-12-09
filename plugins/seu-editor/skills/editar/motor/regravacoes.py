@@ -31,6 +31,19 @@ QUEBRA = re.compile(r"[.!?…]$")          # onde uma frase acaba (inclusive lar
 MURMURIO = {"não", "nao", "peraí", "pera", "calma", "droga", "ai", "errei", "denovo", "de", "novo", "gente",
             "vou", "é", "ah", "ahn", "hum", "ok", "tá", "ta", "isso", "aí"}
 
+# palavras de conteúdo tão comuns que duas falas diferentes dividem sem ser a mesma ideia
+# ("todo o grupo que tá atrás" e "todo mundo atrás tem que"): não contam na regra 7
+GENERICAS = {
+    "todo", "toda", "todos", "todas", "tudo", "mundo", "tem", "ter", "tinha", "faz", "fazer", "fazendo", "coisa",
+    "coisas", "gente", "mais", "menos", "muito", "muita", "quando", "porque", "também", "aqui", "agora", "hoje",
+    "sempre", "vai", "vou", "ver", "fica", "ficar", "sabe", "entendeu", "assim", "mesmo", "mesma", "dia", "ser",
+    "está", "estar", "esse", "essa", "este", "esta", "isso", "onde", "como", "qual", "quem", "pode", "poder",
+    "acho", "vez", "bem", "bom", "boa", "aquele", "aquela", "depois", "antes", "ainda", "só", "sobre", "pelo", "pela",
+    "num", "numa", "ao", "aos", "às", "lá", "cá", "nem", "seu", "sua", "meu", "minha", "nosso", "nossa", "ou",
+}
+# muleta que a pessoa solta antes de começar a frase do take ("E... tem uma técnica")
+MULETAS_INICIO = {"e", "aí", "ai", "então", "entao", "é", "eh", "bom", "tipo", "enfim", "ok", "tá", "ta"}
+
 MOTIVO = "regravação"
 MOTIVO_GAGUEJO = "gaguejo"
 
@@ -46,7 +59,17 @@ def _marcar(p, motivo):
     return True
 
 
-def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3):
+def _maior_silencio(EN, e, t0, t1):
+    """Maior trecho calado (abaixo da voz) entre t0 e t1, em segundos."""
+    db, passo, lim = e["db"], e["passo"], EN.limiar_voz(e)
+    maior = atual = 0
+    for i in range(max(0, int(t0 / passo)), min(len(db), int(t1 / passo))):
+        atual = atual + 1 if db[i] < lim else 0
+        maior = max(maior, atual)
+    return maior * passo
+
+
+def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None):
     """Marca regravações e gaguejos. Devolve [(motivo, i_ini, i_fim, texto)] do que cortou."""
     # compara a fala inteira (inclusive o que já foi cortado), menos as hesitações,
     # pra alinhar as tentativas pelo começo de verdade
@@ -127,6 +150,14 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3):
                 if n == 1 and not inteira and prim[0] in PEQUENAS:
                     continue      # "pra praia", "pro programa"
                 if n >= 2 and inteira and all(x in ENFASE for x in prim):
+                    continue
+                # repetição de ênfase ("fecha roda, fecha roda", "vai pra cima, vai pra cima"):
+                # expressão inteira, que fecha com palavra de conteúdo e com vírgula, e a
+                # segunda vez termina a frase. Recomeço ("para transformar os, para
+                # transformar os") termina em palavra pequena e segue a frase
+                if n >= 2 and inteira and prim[-1] not in PEQUENAS and \
+                        re.search(r"[,!]$", vivas[a + n - 1]["t"].strip()) and \
+                        (QUEBRA.search(vivas[j + n - 1]["t"].strip()) or re.search(r"[,!]$", vivas[j + n - 1]["t"].strip())):
                     continue
                 trecho = vivas[a:j]
                 if any([_marcar(p, MOTIVO_GAGUEJO if n == 1 else MOTIVO) for p in trecho]):
@@ -218,7 +249,10 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3):
             ordem_a = [w for _, w in janela if w in comuns]
             ordem_b = [w for w in seq_dep if w in comuns]
             mesma_ordem = ordem_a == sorted(ordem_a, key=lambda w: ordem_b.index(w))
-            if len(comuns) >= 4 or (perto and len(comuns) >= 3 and mesma_ordem):
+            # e pelo menos 2 das coincidências são palavras que dizem o assunto (não "todo",
+            # "mundo", "tem"): falas vizinhas sobre a mesma coisa dividem essas à toa
+            fortes = len(comuns - GENERICAS) >= 2
+            if fortes and (len(comuns) >= 4 or (perto and len(comuns) >= 3 and mesma_ordem)):
                 # marca só até o fim da frase onde a janela começa: a frase seguinte pode
                 # ser outra tomada (o começo do próximo arquivo)
                 ultima_frase = nfrase[janela[0][0]]
@@ -249,6 +283,22 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3):
         if murmurio or solta:
             if any([_marcar(p, MOTIVO) for p in fa]):
                 achados.append((MOTIVO, fa[0]["i"], fa[-1]["i"], " ".join(p["t"] for p in fa)))
+
+    # 8. muleta solta no começo do take ("E... tem uma técnica", "Aí... o ideal"): primeira
+    #    palavra depois de um intervalo (outro take), separada da frase por uma pausa
+    vivas = [p for p in palavras if not p.get("cortada")]
+    for k, p in enumerate(vivas[:-1]):
+        comeco = k == 0 or p["ini"] - vivas[k - 1]["fim"] > 0.9
+        if not comeco or _norm(p["t"]) not in MULETAS_INICIO:
+            continue
+        prox = vivas[k + 1]
+        pausa = prox["ini"] - p["fim"]
+        if energia:
+            from . import energia as EN
+            pausa = max(pausa, _maior_silencio(EN, energia, p["ini"], prox["ini"] + 0.05))
+        if pausa >= 0.25 or LARGADA.search(p["t"]):
+            if _marcar(p, MOTIVO):
+                achados.append((MOTIVO, p["i"], p["i"], p["t"] + " (muleta no começo do take)"))
 
     for fa, fb in zip(frases, frases[1:]):
         ca, cb = conteudo(fa), set(conteudo(fb))

@@ -1,5 +1,20 @@
 [
   {
+    "versao": "0.22.0",
+    "itens": [
+      "cada take entra 30 ms antes da voz, medida na onda: some a mão apertando o celular pra gravar, e sai 50 ms depois da última palavra",
+      "tipo selfie pra takes curtos de celular: plano fixo sem zoom por frase, respiro de 0,1 s sai até na vírgula",
+      "respiro colado no fim da palavra sai quando é silêncio de verdade; fala baixinha continua",
+      "muleta solta no começo do take (\"E... tem uma técnica\") sai; colada na frase (\"E aí me diz\") fica",
+      "velocidade pelo ritmo da fala: quem já fala rápido é menos acelerado",
+      "a primeira palavra do take não some mais como se fosse silêncio (\"Tem\", \"Se\", \"E\")",
+      "repetição de ênfase (\"fecha roda, fecha roda\") fica, e frase vizinha com palavras comuns (\"todo\", \"atrás\") não é tomada por regravação",
+      "palavra fantasma de 40 ms não vira corte no meio da frase",
+      "a conferência de ouvido só aponta sobra que se repete quando o take inteiro é ouvido sozinho",
+      "teste cego da publi: 96% do que a Domi manteve e 94% do que a ferramenta mantém ela também manteve (antes 97% e 91%)"
+    ]
+  },
+  {
     "versao": "0.21.0",
     "itens": [
       "abrir no CapCut: a edição vira um projeto novo no CapCut, com os cortes nos arquivos originais, velocidade, zoom, legenda editável no seu estilo, textos, insertos, sons e trilha, pra continuar mexendo por lá",

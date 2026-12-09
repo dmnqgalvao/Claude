@@ -262,6 +262,9 @@ TIPOS = {
     "receita":      {"nome": "receita", "velocidade": 1.0, "ritmo": "natural", "zoom": 0, "legenda": "pontual", "sons": False},
     "andando":      {"nome": "dica andando", "velocidade": 1.1, "ritmo": "domi", "zoom": 0, "legenda": "pontual", "sons": True},
     "narrado":      {"nome": "narrado com imagens", "velocidade": 1.0, "ritmo": "domi", "zoom": 0, "legenda": "domi", "sons": False},
+    # takes curtos de celular, uma ou duas frases por take: plano fixo, sem zoom nem troca de câmera
+    "selfie":       {"nome": "selfie / takes de celular", "velocidade": 1.1, "ritmo": "selfie", "zoom": 0, "zoom_fixo": 1.03,
+                     "legenda": "domi", "sons": False},
 }
 
 
@@ -271,7 +274,14 @@ def aplicar_tipo(proj, tipo):
     t = TIPOS[tipo]
     aj = proj.setdefault("ajustes", {})
     aj["tipo"] = tipo
-    aj["velocidade"] = t["velocidade"]
+    from .plano import velocidade_pela_fala
+    aj["velocidade"], ritmo_fala = velocidade_pela_fala(proj, t["velocidade"], selfie=t["ritmo"] == "selfie")
+    if ritmo_fala:
+        aj["silabas_s"] = ritmo_fala
+    if t.get("zoom_fixo"):
+        aj["zoom_fixo"] = t["zoom_fixo"]
+    else:
+        aj.pop("zoom_fixo", None)
     aj["ritmo"] = t["ritmo"]
     aj.update(P.RITMOS[t["ritmo"]])
     zc = aj.setdefault("zoom_cortes", {"intensidade": 1.18, "frequencia": 0.45})

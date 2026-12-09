@@ -217,8 +217,13 @@ exemplo, cor (LUTs), atrás da pessoa, foto esmaecendo, trilha e corte por tempo
 ## Padrão de edição (o jeito da Domi)
 
 Antes de montar, **classifique o tipo de vídeo** e aplique a receita:
-`ed tipo "$PRJ" <opiniao|dica|venda|anuncio|publi|historia|documentario|depoimento|vlog|receita|andando|narrado>`.
-Ele põe velocidade, ritmo, zoom, modo de legenda e sons. Depois **leia
+`ed tipo "$PRJ" <opiniao|dica|venda|anuncio|publi|historia|documentario|depoimento|vlog|receita|andando|narrado|selfie>`.
+Ele põe velocidade, ritmo, zoom, modo de legenda e sons. A velocidade sai do ritmo da fala (o comando
+mostra a medida): quem já fala rápido é menos acelerado, até 1,1x; no `selfie`, a partir de 5,5
+sílabas/s fica em 1,0x. **Takes curtos de
+celular, uma ou duas frases por arquivo, são sempre `selfie`**, qualquer que seja o assunto:
+plano fixo (1,03x, sem zoom por frase, sem `ed rosto --trechos`), respiro de 0,1 s sai até na
+vírgula e cada take entra 30 ms antes da voz, sem a mão apertando pra gravar. Depois **leia
 `${CLAUDE_SKILL_DIR}/referencias/estilo-domi.md`** (curto, medido nas edições dela): texto,
 insertos, gancho, fim e som seguem esse arquivo. Pros comandos e detalhes de cascata,
 modelos de abertura, insertos, meia tela, cor e escada de zoom, leia
@@ -236,10 +241,12 @@ O essencial, se não der pra ler o arquivo agora:
 **Conferência de ouvido (obrigatória antes de passar a vez e antes do vídeo final).** O
 reconhecimento às vezes "arruma" a fala e junta várias tentativas numa só, e aí a
 tentativa errada fica escondida dentro de um trecho que parece certo no texto. Rode
-`ed conferir "$PRJ" --corrigir`: ele reescuta cada trecho que vai pro vídeo, sozinho, passa
-o que ouviu pelo detector de regravações e corta na linha do tempo o que sobrar (motivo
-"reescuta"), sempre ficando com a última tentativa. Leia a saída: cada caso mostra o que
-devia ter e o que ele ouviu. Se uma "sobra" for fala de propósito, tire o corte dela de
+`ed conferir "$PRJ"` primeiro, **sem** `--corrigir`: ele reescuta cada trecho que vai pro
+vídeo, passa o que ouviu pelo detector de regravações e lista as sobras. Cada sobra só entra na
+lista se aparecer de novo quando o take inteiro é ouvido sozinho ("ao... aos" ouvido no trecho e
+só "aos" no take é engano da reescuta). Leia cada caso e só então rode com `--corrigir`, se
+todas forem tentativa de verdade. Repetição de ênfase ("fecha roda, fecha roda", a fala da
+galera, um bordão) fica: se uma sobra for fala de propósito, tire o corte dela de
 `cortes_tempo` (ou peça pra pessoa clicar no trecho na linha do tempo). Demora mais ou menos
 o tempo do vídeo. Rode de novo depois que a pessoa mexer nos cortes.
 
@@ -254,12 +261,12 @@ câmera numa emenda:
 O fim do vídeo merece atenção especial: corte antes da pessoa andar até a câmera. Se
 `ed revisar` disser que a última palavra sai fraca, use outra tomada do fim.
 
-**Rosto centralizado em cada tomada.** Depois dos cortes, rode `ed rosto "$PRJ" --trechos`:
+**Rosto centralizado em cada tomada** (não vale pro tipo `selfie`). Depois dos cortes, rode `ed rosto "$PRJ" --trechos`:
 mede o rosto em cada trecho (a pessoa muda de lugar entre tomadas) e o plano normal ganha um
 zoom leve (até 1,12x) quando é preciso pra centralizar. Rode de novo se os cortes mudarem.
 
-As emendas já saem apertadas pela onda do áudio (entram ~50 ms antes da voz e saem ~80 ms
-depois), e palavrinha escrita onde não tem voz (careta, estalo, respiração) já sai cortada
+As emendas já saem apertadas pela onda do áudio (entram 30 ms antes da voz de verdade, ignorando barulho de
+mão, e saem 50 ms depois), e palavrinha escrita onde não tem voz (careta, estalo, respiração) já sai cortada
 com motivo "sem fala".
 
 Palavra que fica no vídeo mas não deve aparecer na legenda (nome repetido, palavra que o

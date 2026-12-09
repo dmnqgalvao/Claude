@@ -113,7 +113,8 @@ def transcrever(pasta, modelo="large-v3-turbo", dir_modelos=None, log=print):
             n = sum(1 for p in palavras if a["ini"] <= (p["ini"] + p["fim"]) / 2 < a["fim"])
             a["modo"] = "imagem" if n < 3 or n / dur < 0.35 else "fala"
     from . import regravacoes as R
-    achados = R.detectar(palavras)
+    from . import energia as EN
+    achados = R.detectar(palavras, energia=EN.carregar(proj))
     try:
         from . import rosto
         P.escrever_estado(pasta, mensagem="procurando seu rosto pra centralizar o zoom")

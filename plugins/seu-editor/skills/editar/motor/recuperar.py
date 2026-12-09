@@ -75,6 +75,12 @@ def sem_fala(palavras, fala):
         cobre = _sobreposicao(p["ini"], p["fim"], fala) / dur
         letras = len(re.sub(r"\W", "", p["t"]))
         if not p.get("cortada") and cobre < 0.2 and (letras <= 3 or p.get("prob", 1) < 0.5):
+            # 1ª palavra do take esticada desde o 0,0 s ("Tem", "Se", "E"): tem voz no fim
+            # dela, só que pouca perto do silêncio grudado. Encolhe até a voz em vez de cortar
+            voz = [(max(p["ini"], x), min(p["fim"], y)) for x, y in fala if y > p["ini"] and x < p["fim"]]
+            if sum(y - x for x, y in voz) >= 0.06:
+                p["ini"], p["fim"] = round(max(p["ini"], voz[0][0] - 0.03), 3), round(min(p["fim"], voz[-1][1] + 0.03), 3)
+                continue
             p.update(cortada=True, motivo="sem fala", origem="auto")
 
 
@@ -207,7 +213,28 @@ def segunda_escuta(modelo, audio, palavras, prompt, hesitacao, log=print):
     return resultado, trocas
 
 
-def conferir(modelo, audio, palavras, segmentos, prompt, log=print):
+def _confirmada(modelo, audio, grupo, janela, prompt):
+    """A sobra que a reescuta do trecho achou existe mesmo? Ouve o take inteiro sozinho
+    (a janela) e procura a mesma fala duas vezes. "ao... aos" ouvido no trecho, mas só
+    "aos" no take, é engano da reescuta e fica."""
+    from . import regravacoes as R
+    alvo = [R._norm(p["t"]) for p in grupo if R._norm(p["t"])]
+    if not alvo:
+        return True
+    try:
+        ouvi = _ouvir(modelo, audio, janela[0], janela[1], prompt)
+    except Exception:
+        return True
+    tok = [R._norm(p["t"]) for p in ouvi]
+    n = len(alvo)
+    vezes = sum(1 for i in range(len(tok) - n + 1) if tok[i:i + n] == alvo)
+    if n == 1:
+        # palavra curta: conta também a forma maior ("ao" dentro de "aos" não é repetição)
+        vezes = sum(1 for x in tok if x == alvo[0])
+    return vezes >= 2
+
+
+def conferir(modelo, audio, palavras, segmentos, prompt, log=print, arquivos=None):
     """Reescuta cada trecho que vai pro vídeo, sozinho, e passa o que ouviu pelo detector de
     regravações (com as últimas palavras do trecho anterior como contexto). O que o detector
     cortar ali é tentativa ou repetição escondida dentro de um trecho mantido.
@@ -240,7 +267,17 @@ def conferir(modelo, audio, palavras, segmentos, prompt, log=print):
                 atual = []
         if atual:
             extras.append(atual)
-        extras = [(g[0]["ini"], g[-1]["fim"], " ".join(p["t"] for p in g)) for g in extras]
+        # só fica a sobra que aparece de novo quando o take inteiro é ouvido sozinho
+        k_arq = s.get("arq", 0)
+        arq = arquivos[k_arq] if arquivos and k_arq < len(arquivos) else None
+        jan = (max(a - 6.0, arq["ini"] if arq else 0.0), min(b + 6.0, arq["fim"] if arq else b + 6.0))
+        confirmadas = []
+        for g in extras:
+            if g[0]["ini"] < a - 0.05 or _confirmada(modelo, audio, g, jan, prompt):
+                confirmadas.append(g)
+            else:
+                log(f"reescuta: \"{' '.join(p['t'] for p in g)}\" não se repete no take inteiro, fica")
+        extras = [(g[0]["ini"], g[-1]["fim"], " ".join(p["t"] for p in g)) for g in confirmadas]
         if not devia and ouvi:
             extras.append((a, b, " ".join(p["t"] for p in ouvi) + " (trecho sem texto)"))
         if extras:

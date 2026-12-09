@@ -23,6 +23,9 @@ RITMOS = {
     "calmo": {"pausa_max": 0.70, "folga": 0.16},
     "natural": {"pausa_max": 0.40, "folga": 0.10},
     "acelerado": {"pausa_max": 0.18, "folga": 0.06},
+    # selfie / takes de celular: ela tira até respiro de 0,1 s na vírgula (o corte some
+    # porque o plano não muda) e entra 30 ms antes da voz
+    "selfie": {"pausa_max": 0.07, "folga": 0.03},
 }
 
 

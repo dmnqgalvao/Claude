@@ -43,6 +43,7 @@ vale acima disto quando a pessoa cita o cliente.
 | `receita` | preparo e degustação | 1,0x · b-roll ~50% · música só no fim |
 | `andando` | caminha mostrando um lugar | 1,1x · sem zoom digital (o corte troca lugar e distância) |
 | `narrado` | voz em off sobre imagens | ver seção narrado do SKILL |
+| `selfie` | takes curtos de celular, 1-2 frases por arquivo, qualquer assunto | 1,0-1,1x pela fala · plano fixo 1,03 · respiro de 0,1 s sai · legenda pequena |
 
 O comando só põe os números. Textos, insertos e sons especiais seguem as seções abaixo.
 
@@ -60,6 +61,25 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
 - **Corte só pra trocar câmera:** fala de mais de ~5 s sem pausa ganha um corte no respiro
   pra trocar o zoom (automático).
 - **Rajada de cortes** de 0,15-0,5 s só no clímax ou na palavra-adjetivo final.
+
+### Takes de selfie (medido numa dica gravada em 10 takes, ferramenta x edição dela)
+
+- **Entrada:** 30 ms antes do primeiro som da voz, medido na onda. O reconhecimento marca a
+  1ª palavra desde o 0,0 s e entre 0,2 e 0,4 s aparece a mão apertando o celular pra gravar.
+  A voz costuma começar entre 0,5 e 0,7 s do arquivo.
+- **Saída:** 50 ms depois da última palavra. Mais que isso pega a mão indo parar a gravação.
+- **Respiro:** sai a partir de 0,1 s, dentro da frase também (ela cortou 0,10, 0,10, 0,17 e
+  0,30 s na vírgula). O corte não aparece porque o plano não muda.
+- **Muleta no começo do take:** "E", "Aí", "Então" separados da frase por pausa saem ("E...
+  tem uma técnica"). Colados na frase ficam ("E aí me diz", "E saber pedalar").
+- **Plano fixo** em escala 1,03 o vídeo todo: zoom trocando por frase, rosto recentrado por
+  take e corte pra trocar câmera no meio do raciocínio deram cara de edição automática.
+- **Velocidade:** fala a 5,5 sílabas/s ou mais já é rápida e fica em 1,0x. Em 1,1x soou apressado.
+- **Repetição de ênfase fica:** "fecha roda, fecha roda" é a fala da galera, não erro.
+- **Palavra fantasma** (40 ms, "energia..." colado na palavra de verdade) não vira corte no
+  meio da frase.
+- Resultado da edição dela: 46,5 s em 1,0x, 17 trechos. A ferramenta antes das regras: 51,2 s
+  na mesma velocidade, quase 5 s de respiro e mão a mais.
 
 ## 3. Enquadramento e zoom
 

@@ -646,7 +646,8 @@ def cmd_regravacoes(a):
             for p in pal:
                 if p.get("motivo") == "hesitação" and p.get("origem") == "auto" and not HESITACAO.match(normalizar(p["t"])):
                     p.update(cortada=False); p.pop("motivo", None); p.pop("origem", None)
-        achados = R.detectar(pal)
+        from . import energia as EN
+        achados = R.detectar(pal, energia=EN.carregar(proj))
         for motivo, i, f, txt in achados:
             print(f"{motivo:11} {i}-{f}: {txt}")
         marcadas = [(p.get("motivo"), p["i"]) for p in pal if p.get("origem") == "auto" and p.get("motivo") in (R.MOTIVO, R.MOTIVO_GAGUEJO)]
@@ -677,7 +678,9 @@ def cmd_tipo(a):
     proj = P.carregar(a.projeto)
     t = E.aplicar_tipo(proj, a.tipo)
     P.salvar(a.projeto, proj)
-    print(f"tipo {a.tipo}: {t['nome']} · {t['velocidade']}x · ritmo {t['ritmo']} · "
+    aj = proj["ajustes"]
+    fala = f" (fala a {aj['silabas_s']} sílabas/s)" if aj.get("silabas_s") else ""
+    print(f"tipo {a.tipo}: {t['nome']} · {aj['velocidade']}x{fala} · ritmo {t['ritmo']} · "
           f"zoom {t['zoom'] or 'sem'} · legenda {t['legenda']} · sons {'sim' if t['sons'] else 'não'}")
     print("leia referencias/estilo-domi.md, seção do tipo, antes de montar textos e insertos")
 
@@ -780,7 +783,7 @@ def cmd_conferir(a):
     modelo = L.abrir(a.modelo, os.path.join(dados_dir(), "modelos"), log=lambda m: print(m, file=sys.stderr))
     audio = decode_audio(P.midia_previa(proj), sampling_rate=16000)
     rel = RC.conferir(modelo, audio, proj["palavras"], plano["segmentos"], T.PROMPT_BASE,
-                      log=lambda m: print(m, file=sys.stderr))
+                      log=lambda m: print(m, file=sys.stderr), arquivos=proj.get("arquivos"))
     novos = []
     for ini, fim, devia, ouvi, extras in rel:
         print(f"[{ini:.2f}-{fim:.2f}]\n   devia: {devia}\n   ouvi : {ouvi}")

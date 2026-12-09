@@ -18,7 +18,7 @@ def calcular(pasta, proj):
     destino = os.path.join(pasta, "_previa", "energia.json")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     import numpy as np
-    bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", midia, "-vn", "-ac", "1", "-ar", "16000",
+    bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", midia, "-vn", "-af", "highpass=f=120", "-ac", "1", "-ar", "16000",
                             "-f", "s16le", "-"], capture_output=True).stdout
     x = np.frombuffer(bruto, np.int16).astype(np.float32) / 32768.0
     n = int(16000 * PASSO)
@@ -104,3 +104,47 @@ def fim_da_voz(e, t, ate, acima=12.0, silencio=0.04):
             return (i - quietos + 1) * passo
         i += 1
     return ate
+
+
+def _forte(e):
+    """Voz de verdade: perto do volume da fala (fala típica - 18 dB, ~pico - 24 dB)."""
+    return max(e["piso"] + 8, e["fala"] - 18)
+
+
+def _fraco(e):
+    """Começo ou fim de consoante (s, f, ch): bem baixo, mas ainda acima do silêncio."""
+    return max(e["piso"] + 6, e["fala"] - 30)
+
+
+def inicio_da_voz(e, t0, t1, ilha=0.06, recuo=0.12):
+    """Primeiro instante de voz entre t0 e t1: a primeira ilha de 60 ms acima do nível
+    da voz, recuando pela consoante fraca colada nela (até 120 ms). Barulho de mão no
+    celular e respiração antes da fala ficam de fora. None se não tiver voz."""
+    if not e:
+        return None
+    db, passo, forte, fraco = e["db"], e["passo"], _forte(e), _fraco(e)
+    n = max(1, int(round(ilha / passo)))
+    i0, i1 = max(0, int(t0 / passo)), min(len(db), int(t1 / passo) + 1)
+    for i in range(i0, i1):
+        if db[i] >= forte and sum(1 for k in range(i, min(len(db), i + n)) if db[k] >= forte) >= n - 1:
+            j, lim = i, max(i0, i - int(recuo / passo))
+            while j - 1 >= lim and db[j - 1] >= fraco:
+                j -= 1
+            return j * passo
+    return None
+
+
+def fim_da_voz_forte(e, t0, t1, ilha=0.06, avanco=0.15):
+    """Último instante de voz entre t0 e t1 (o espelho de inicio_da_voz)."""
+    if not e:
+        return None
+    db, passo, forte, fraco = e["db"], e["passo"], _forte(e), _fraco(e)
+    n = max(1, int(round(ilha / passo)))
+    i0, i1 = max(0, int(t0 / passo)), min(len(db) - 1, int(t1 / passo))
+    for i in range(i1, i0 - 1, -1):
+        if db[i] >= forte and sum(1 for k in range(max(0, i - n + 1), i + 1) if db[k] >= forte) >= n - 1:
+            j, lim = i, min(i1, i + int(avanco / passo))
+            while j + 1 <= lim and db[j + 1] >= fraco:
+                j += 1
+            return (j + 1) * passo
+    return None

@@ -13,6 +13,7 @@ const RITMOS = {
   calmo: { pausa_max: 0.70, folga: 0.16 },
   natural: { pausa_max: 0.40, folga: 0.10 },
   acelerado: { pausa_max: 0.18, folga: 0.06 },
+  selfie: { pausa_max: 0.07, folga: 0.03 },
 };
 const NOMES_TIPO = { cascata: "cascata", impacto: "palavra de impacto", imagem: "foto", video: "vídeo", desenho: "desenho", texto: "texto", efeito: "efeito", som: "efeito sonoro" };
 const NOMES_EFEITO = { zoom: "zoom rápido", escada: "escada de zoom", tremida: "tremida", flash: "flash", pb: "preto e branco" };
@@ -1245,9 +1246,18 @@ function desenharTipos() {
   const atual = S.proj.ajustes.tipo || "";
   alvo.innerHTML = Object.entries(S.estilos.tipos).map(([k, t]) =>
     `<button type="button" class="pilula${k === atual ? " ativa" : ""}" data-v="${k}">${esc(t.nome)}</button>`).join("");
-  alvo.onclick = e => {
+  alvo.onclick = async e => {
     const k = e.target.closest(".pilula")?.dataset.v; if (!k) return;
-    const t = S.estilos.tipos[k], aj = S.proj.ajustes;
+    const t = S.estilos.tipos[k];
+    // a receita é aplicada no motor, que mede o ritmo da fala pra escolher a velocidade
+    const r = await api("POST", "/api/tipo", { proj: S.proj, tipo: k });
+    if (r.ok) {
+      S.proj.ajustes = r.dados.ajustes; S.proj.legenda = r.dados.legenda;
+      const vel = String(r.dados.ajustes.velocidade).replace(".", ",");
+      aviso(`receita de ${t.nome} aplicada: ${vel}x${r.dados.ajustes.silabas_s ? ` (fala a ${String(r.dados.ajustes.silabas_s).replace(".", ",")} sílabas/s)` : ""}`);
+      tudo(); mudou(); return;
+    }
+    const aj = S.proj.ajustes;
     aj.tipo = k; aj.velocidade = t.velocidade; aj.ritmo = t.ritmo; Object.assign(aj, RITMOS[t.ritmo] || {});
     const zc = aj.zoom_cortes ||= { intensidade: 1.18, frequencia: .45 };
     zc.ativo = !!t.zoom; if (t.zoom) zc.intensidade = t.zoom;

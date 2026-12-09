@@ -60,7 +60,12 @@ def calcular_segmentos(proj):
         extra = 0.08 if PONTUACAO_FINAL.search(p["t"].strip()) else 0.0
         return folga + extra
 
+    # pausa entre palavras pelo tempo do reconhecimento só a partir de 0,2 s; as menores
+    # (respiro na vírgula) saem pela onda, que é mais precisa
+    pausa_palavras = max(pausa_max, 0.20)
     for p in palavras:
+        if p.get("cortada") and p["fim"] - p["ini"] < 0.1 and p.get("origem") != "voce":
+            continue   # palavra fantasma do reconhecimento (40 ms): não vira corte no meio da frase
         if p.get("cortada"):
             if anterior is not None and corte_ini is None:
                 corte_ini = p["ini"]
@@ -77,7 +82,7 @@ def calcular_segmentos(proj):
 
         pausa = p["ini"] - anterior["fim"]
         tem_corte = corte_ini is not None
-        if tem_corte or (cortar_pausas and pausa > pausa_max):
+        if tem_corte or (cortar_pausas and pausa > pausa_palavras):
             fim = anterior["fim"] + folga_depois(anterior)
             inicio = p["ini"] - folga
             if tem_corte:
@@ -149,6 +154,29 @@ def calcular_segmentos(proj):
     return saida
 
 
+VOGAIS = re.compile(r"[aeiouáéíóúâêôãõàüy]+", re.I)
+
+
+def silabas_por_segundo(proj):
+    """Ritmo da fala no que fica no vídeo (sem as pausas cortadas), em sílabas por segundo."""
+    aj = dict(proj.get("ajustes", {}), velocidade=1.0, zoom_cortes={})
+    segs = calcular_segmentos({**proj, "ajustes": aj})
+    tempo = sum(s["fim"] - s["ini"] for s in segs)
+    sil = sum(len(VOGAIS.findall(p["t"])) for p in proj.get("palavras", []) if not p.get("cortada"))
+    return sil / tempo if tempo > 1 else None
+
+
+def velocidade_pela_fala(proj, teto, selfie=False):
+    """Acelera menos quem já fala rápido. Selfie: a partir de 5,5 sílabas/s fica 1,0x (1,1x soou
+    apressado). Nos outros tipos ela acelera até quem fala rápido, mas não passa de ~6,6
+    sílabas/s e nunca desce de 1,1x (publi a 6 sílabas/s: 1,1x)."""
+    r = silabas_por_segundo(proj)
+    if not r:
+        return teto, None
+    alvo, piso = (5.5, 1.0) if selfie else (6.6, min(1.1, float(teto)))
+    return round(max(piso, min(float(teto), alvo / r)), 2), round(r, 2)
+
+
 def _esticada(p):
     """Palavra mais longa que o normal pro número de letras: tem silêncio grudado nela."""
     letras = len(re.sub(r"\W", "", p["t"]))
@@ -166,6 +194,34 @@ def _protegida(proj, a, b):
     return False
 
 
+def _silencio_cortavel(proj, a, b):
+    """Quanto do silêncio [a, b] pode sair sem comer palavra. O reconhecimento cola o
+    respiro no fim ou no começo da palavra vizinha ("pelotão,| menos"): o pedaço da palavra
+    além do tamanho esperado pro número de letras é respiro e sai. Palavra inteira dentro
+    do silêncio é fala baixinha e fica. Devolve (a, b) ajustado ou None."""
+    for p in proj.get("palavras", []):
+        if p.get("cortada") or p["fim"] <= a + 0.02 or p["ini"] >= b - 0.02:
+            continue
+        esperado = 0.075 * len(re.sub(r"\W", "", p["t"])) + 0.12
+        pega_fim = b >= p["fim"] - 0.02 or a >= p["ini"] + esperado
+        pega_ini = a <= p["ini"] + 0.02 or b <= p["fim"] - esperado
+        if a <= p["ini"] + 0.02 and b >= p["fim"] - 0.02:
+            return None                      # a palavra toda está "calada": fala baixinha
+        if pega_fim and not (a <= p["ini"] + 0.02):
+            a = max(a, min(p["fim"], p["ini"] + esperado))
+        elif pega_ini:
+            b = min(b, max(p["ini"], p["fim"] - esperado))
+        elif not _esticada(p):
+            return None                      # silêncio no meio de palavra normal: sílaba fraca
+    return (a, b) if b > a else None
+
+
+def _sem_palavra_inteira(proj, a, b):
+    """Nenhuma palavra mantida cai inteira dentro de [a, b]."""
+    return not any(not p.get("cortada") and p["ini"] >= a - 0.01 and p["fim"] <= b + 0.01
+                   for p in proj.get("palavras", []))
+
+
 def pausas_pela_onda(segs, proj, pausa_max, folga):
     """O reconhecimento estica palavras ("Que", "Mas", "e") por cima do silêncio que vem
     antes ou depois, e aí a pausa não aparece entre as palavras. Aqui o silêncio é medido
@@ -175,8 +231,8 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
     e = EN.carregar(proj)
     if not e or proj.get("ajustes", {}).get("pausas_onda") is False:
         return segs
-    db, passo, lim = e["db"], e["passo"], EN.limiar_voz(e)
-    minimo = max(0.24, pausa_max) + 2 * folga
+    db, passo, lim, fraco = e["db"], e["passo"], EN.limiar_voz(e), EN._fraco(e)
+    minimo = max(0.08, pausa_max) + 2 * folga
     out = []
     for ini, fim in segs:
         atual = ini
@@ -192,10 +248,16 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
                 if calado is not None:
                     fim_cal = i - picos
                     if (fim_cal - calado) * passo >= minimo:
-                        a, b = calado * passo + folga, fim_cal * passo - folga
-                        if a - atual >= 0.12 and not _protegida(proj, a, b):
-                            out.append([round(atual, 3), round(a, 3)])
-                            atual = b
+                        a0, b0 = calado * passo + folga, fim_cal * passo - folga
+                        # silêncio de verdade (quase no chão, não é fala baixinha nem fim de
+                        # sílaba fraca): sai mesmo com a palavra do reconhecimento por cima
+                        trecho = db[calado:fim_cal]
+                        quieto = sum(1 for v in trecho if v < fraco) >= 0.8 * len(trecho)
+                        ab = (a0, b0) if quieto and _sem_palavra_inteira(proj, a0, b0) else \
+                            _silencio_cortavel(proj, a0, b0)
+                        if ab and ab[1] - ab[0] >= max(0.06, minimo - 2 * folga) and ab[0] - atual >= 0.12:
+                            out.append([round(atual, 3), round(ab[0], 3)])
+                            atual = ab[1]
                 calado, picos = None, 0
             i += 1
         out.append([round(atual, 3), round(fim, 3)])
@@ -226,9 +288,15 @@ def apertar_emendas(segs, palavras, proj):
             continue
         prim, ult = dentro[0], dentro[-1]
         # começo
-        v_ini = EN.voz(e, ini, prim["fim"], acima=8)
-        if v_ini:
-            ini = max(ini, min(v_ini[0] - 0.05, prim["ini"] + 0.15))
+        # 30 ms antes da voz de verdade: o reconhecimento costuma esticar a 1ª palavra do
+        # take desde o 0,0 s, e o barulho da mão apertando pra gravar não é voz
+        on = EN.inicio_da_voz(e, ini, prim["fim"])
+        if on is not None:
+            ini = max(ini, min(on - 0.03, prim["fim"] - 0.08))
+        else:
+            v_ini = EN.voz(e, ini, prim["fim"], acima=8)
+            if v_ini:
+                ini = max(ini, min(v_ini[0] - 0.05, prim["ini"] + 0.15))
         if EN.eh_voz(e, ini, acima=14) and ini > prim["ini"] - 0.12:
             ini = EN.vale(e, max(0.0, prim["ini"] - 0.12), prim["ini"] + 0.06)
         # fim
@@ -240,14 +308,19 @@ def apertar_emendas(segs, palavras, proj):
             fv = EN.fim_da_voz(e, fim, limite)
             fim = EN.vale(e, fim, limite) if fv >= limite - 0.005 else min(limite, fv + 0.05)
         else:
-            v_fim = EN.voz(e, ult["ini"], fim, acima=10)
             # palavra de tamanho normal (pode ser só falada baixinho) fica inteira; só a
             # esticada além do normal (silêncio grudado) é aparada pela voz
             letras = len(re.sub(r"\W", "", ult["t"]))
             normal = (ult["fim"] - ult["ini"]) <= 0.11 * letras + 0.3
             piso_fim = ult["fim"] - 0.03 if normal else ult["ini"] + 0.1
-            if v_fim:
-                fim = min(fim, max(v_fim[1] + 0.08, piso_fim))
+            fv = EN.fim_da_voz_forte(e, ult["ini"], fim)
+            if fv is not None:
+                # 50 ms depois da voz: mais que isso pega a mão indo parar a gravação
+                fim = min(fim, max(fv + 0.05, min(piso_fim, fv + 0.12)))
+            else:
+                v_fim = EN.voz(e, ult["ini"], fim, acima=10)
+                if v_fim:
+                    fim = min(fim, max(v_fim[1] + 0.08, piso_fim))
         if fim - ini >= 0.25:
             out.append([round(ini, 3), round(fim, 3)])
     return out
@@ -445,7 +518,14 @@ def aplicar_foco(segs, proj):
     ajustar = proj.get("formato", {}).get("enquadramento") == "ajustar"
     centralizar = proj.get("ajustes", {}).get("centralizar", True)
     trechos = proj.get("rostos_trechos") or []
+    fixo = proj.get("ajustes", {}).get("zoom_fixo")
+    if fixo:
+        # selfie e vídeo natural: o mesmo plano o vídeo todo (zoom trocando e rosto
+        # recentrado a cada take dá cara de edição automática)
+        trechos, centralizar = [], False
     for s in segs:
+        if fixo:
+            s["zoom"] = float(fixo)
         a = arqs[s.get("arq", 0)] if s.get("arq", 0) < len(arqs) else None
         r = None
         if a:

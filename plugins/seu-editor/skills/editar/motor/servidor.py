@@ -197,6 +197,14 @@ class Estudio(BaseHTTPRequestHandler):
 
                 threading.Thread(target=final, daemon=True).start()
             return self._json({"ok": True})
+        if rota == "/api/tipo":
+            from . import estilos as E
+            corpo = self._corpo()
+            if corpo.get("tipo") not in E.TIPOS:
+                return self._json({"erro": "tipo desconhecido"}, 400)
+            proj = P.normalizar(corpo.get("proj") or P.carregar(self.pasta))
+            E.aplicar_tipo(proj, corpo["tipo"])
+            return self._json({"ajustes": proj["ajustes"], "legenda": proj["legenda"]})
         if rota == "/api/capcut":
             from . import capcut as CC
             try:
