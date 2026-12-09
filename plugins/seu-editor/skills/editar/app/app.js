@@ -1719,6 +1719,17 @@ async function exportar(previa) {
 }
 $("#exp-previa").onclick = () => exportar(true);
 $("#exp-final").onclick = () => exportar(false);
+$("#exp-capcut").onclick = async () => {
+  await salvar();
+  const msg = $("#capcut-msg");
+  msg.hidden = false; msg.textContent = "montando o projeto do capcut...";
+  const r = await api("POST", "/api/capcut", {});
+  if (!r.ok) { msg.textContent = r.dados.erro || "não deu pra montar agora"; return; }
+  const d = r.dados;
+  msg.textContent = (d.capcut_aberto
+    ? `pronto: "${d.nome}". feche o capcut e abra de novo pra ele aparecer na lista de projetos.`
+    : `pronto: "${d.nome}" já está na lista de projetos do capcut.`);
+};
 
 async function listarExportados() {
   const r = await api("GET", "/api/exportados");

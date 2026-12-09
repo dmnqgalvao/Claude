@@ -1,5 +1,12 @@
 [
   {
+    "versao": "0.21.0",
+    "itens": [
+      "abrir no CapCut: a edição vira um projeto novo no CapCut, com os cortes nos arquivos originais, velocidade, zoom, legenda editável no seu estilo, textos, insertos, sons e trilha, pra continuar mexendo por lá",
+      "botão abrir no capcut na aba exportar, e o comando ed capcut no chat"
+    ]
+  },
+  {
     "versao": "0.20.0",
     "itens": [
       "transcrição bem mais rápida no Mac com chip Apple (M1, M2, M3, M4), com volta automática pro leitor comum se der problema",

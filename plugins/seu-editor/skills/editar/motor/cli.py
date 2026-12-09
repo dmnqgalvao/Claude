@@ -682,6 +682,14 @@ def cmd_tipo(a):
     print("leia referencias/estilo-domi.md, seção do tipo, antes de montar textos e insertos")
 
 
+def cmd_capcut(a):
+    from . import capcut as CC
+    r = CC.exportar(a.projeto, nome=a.nome, destino=a.destino)
+    if a.abrir and not r["capcut_aberto"]:
+        CC.abrir_capcut()
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+
+
 def cmd_final(a):
     """O vídeo final que a interface exportou sozinha depois da confirmação ainda vale?"""
     e = P.ler_estado(a.projeto)
@@ -1007,6 +1015,8 @@ def main(argv=None):
     s.add_argument("--sem-legenda", action="store_true"); s.set_defaults(f=cmd_ajustar)
     s = sub.add_parser("versao"); s.add_argument("--agora", action="store_true"); s.set_defaults(f=cmd_versao)
     s = sub.add_parser("final"); s.add_argument("projeto"); s.set_defaults(f=cmd_final)
+    s = sub.add_parser("capcut"); s.add_argument("projeto"); s.add_argument("--nome"); s.add_argument("--destino")
+    s.add_argument("--abrir", action="store_true"); s.set_defaults(f=cmd_capcut)
     s = sub.add_parser("tipo"); s.add_argument("projeto"); s.add_argument("tipo"); s.set_defaults(f=cmd_tipo)
     s = sub.add_parser("entregar"); s.add_argument("projeto"); s.set_defaults(f=cmd_entregar)
     s = sub.add_parser("revisao"); s.add_argument("projeto"); s.add_argument("--nova-rodada", action="store_true")

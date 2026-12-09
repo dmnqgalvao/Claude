@@ -400,6 +400,14 @@ A pessoa pode exportar pela interface. Pelo chat:
 ed exportar "$PRJ"            # final, 1080x1920
 ed exportar "$PRJ" --previa   # rápida, pra conferir
 ```
+**Abrir no CapCut.** Se a pessoa quiser mexer no CapCut, rode `ed capcut "$PRJ" --abrir` (ou ela
+clica em "abrir no capcut" na aba exportar). Cria um projeto novo na lista do CapCut com os cortes
+dos arquivos originais (velocidade e zoom de cada trecho), a legenda em texto editável no estilo
+dela, os textos, os insertos, os sons e a trilha. Cada peça é copiada de um projeto que ela já fez
+no CapCut, então precisa existir pelo menos um com vídeo e legenda. Cor, LUT, palavra destacada com
+outra fonte e pessoa recortada na frente de camada não vão. Se o CapCut estiver aberto, peça pra
+fechar e abrir de novo. Versão nova do CapCut que guarda projeto embaralhado não serve de molde: aí
+o comando avisa.
 Um vídeo de 1 minuto leva de 1 a 3 minutos pra exportar, porque cada quadro com camada é
 desenhado. Diga onde o arquivo ficou. Se ela gostou de fontes, cores e ritmo, sugira o botão
 "salvar como padrão da marca" na aba estilo. Quando ela terminar, encerre o servidor que

@@ -197,6 +197,15 @@ class Estudio(BaseHTTPRequestHandler):
 
                 threading.Thread(target=final, daemon=True).start()
             return self._json({"ok": True})
+        if rota == "/api/capcut":
+            from . import capcut as CC
+            try:
+                r = CC.exportar(self.pasta, log=lambda *_: None)
+            except Exception as e:
+                return self._json({"erro": str(e)}, 400)
+            if not r["capcut_aberto"]:
+                CC.abrir_capcut()
+            return self._json({"ok": True, **r})
         if rota == "/api/exportar":
             previa = bool(self._corpo().get("previa"))
             if not self.exportando.acquire(blocking=False):
