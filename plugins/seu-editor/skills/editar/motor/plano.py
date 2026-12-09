@@ -278,10 +278,14 @@ def apertar_emendas(segs, palavras, proj):
     e = EN.carregar(proj)
     if not e:
         return segs
+    from . import movimento as MV
+    mv = MV.carregar(proj)
     todas = sorted(palavras, key=lambda p: p["ini"])
     vivas = [p for p in todas if not p.get("cortada")]
     out = []
     for ini, fim in segs:
+        ref = (ini, fim)
+        on = fv = None
         dentro = [p for p in vivas if ini - 0.02 <= (p["ini"] + p["fim"]) / 2 <= fim + 0.02]
         if not dentro:
             out.append([ini, fim])
@@ -321,6 +325,17 @@ def apertar_emendas(segs, palavras, proj):
                 v_fim = EN.voz(e, ult["ini"], fim, acima=10)
                 if v_fim:
                     fim = min(fim, max(v_fim[1] + 0.08, piso_fim))
+        # a mão na frente da lente: no começo, entra depois que ela sai; no fim, sai antes
+        # dela ir parar a gravação (o áudio não vê isso)
+        if mv:
+            if on is not None:
+                m = MV.ultima_mexida(mv, ini - 0.05, on, ref)
+                if m is not None:
+                    ini = max(ini, min(m + 0.03, on - 0.01))
+            fim_voz = fv if fv is not None else ult["fim"]
+            m = MV.primeira_mexida(mv, fim_voz - 0.03, fim + 0.05, ref)
+            if m is not None:
+                fim = max(fim_voz + 0.02, min(fim, m - 0.03))
         if fim - ini >= 0.25:
             out.append([round(ini, 3), round(fim, 3)])
     return out

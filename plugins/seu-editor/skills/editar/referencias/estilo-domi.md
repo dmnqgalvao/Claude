@@ -67,7 +67,9 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
 - **Entrada:** 30 ms antes do primeiro som da voz, medido na onda. O reconhecimento marca a
   1ª palavra desde o 0,0 s e entre 0,2 e 0,4 s aparece a mão apertando o celular pra gravar.
   A voz costuma começar entre 0,5 e 0,7 s do arquivo.
-- **Saída:** 50 ms depois da última palavra. Mais que isso pega a mão indo parar a gravação.
+- **Saída:** 50 ms depois da última palavra, e antes da primeira mexida grande na imagem
+  depois da voz (a mão indo parar a gravação). A ferramenta mede o movimento quadro a quadro na
+  metade de baixo e corta antes dele.
 - **Respiro:** sai a partir de 0,1 s, dentro da frase também (ela cortou 0,10, 0,10, 0,17 e
   0,30 s na vírgula). O corte não aparece porque o plano não muda.
 - **Muleta no começo do take:** "E", "Aí", "Então" separados da frase por pausa saem ("E...

@@ -1,5 +1,11 @@
 [
   {
+    "versao": "0.22.1",
+    "itens": [
+      "o fim do take sai antes da mão aparecer pra parar a gravação, e o começo entra depois que ela sai da frente da lente (medido no movimento da imagem)"
+    ]
+  },
+  {
     "versao": "0.22.0",
     "itens": [
       "cada take entra 30 ms antes da voz, medida na onda: some a mão apertando o celular pra gravar, e sai 50 ms depois da última palavra",

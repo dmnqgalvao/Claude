@@ -223,7 +223,8 @@ mostra a medida): quem já fala rápido é menos acelerado, até 1,1x; no `selfi
 sílabas/s fica em 1,0x. **Takes curtos de
 celular, uma ou duas frases por arquivo, são sempre `selfie`**, qualquer que seja o assunto:
 plano fixo (1,03x, sem zoom por frase, sem `ed rosto --trechos`), respiro de 0,1 s sai até na
-vírgula e cada take entra 30 ms antes da voz, sem a mão apertando pra gravar. Depois **leia
+vírgula, cada take entra 30 ms antes da voz e sai antes da mão aparecer pra parar a gravação
+(medido no movimento da imagem). Depois **leia
 `${CLAUDE_SKILL_DIR}/referencias/estilo-domi.md`** (curto, medido nas edições dela): texto,
 insertos, gancho, fim e som seguem esse arquivo. Pros comandos e detalhes de cascata,
 modelos de abertura, insertos, meia tela, cor e escada de zoom, leia

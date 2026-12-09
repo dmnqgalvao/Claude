@@ -676,6 +676,12 @@ def cmd_tipo(a):
     if a.tipo not in E.TIPOS:
         sys.exit("tipos: " + ", ".join(f"{k} ({v['nome']})" for k, v in E.TIPOS.items()))
     proj = P.carregar(a.projeto)
+    if not proj.get("movimento_arquivo") or not os.path.exists(proj["movimento_arquivo"]):
+        try:   # projeto transcrito antes da medida de movimento existir
+            from . import movimento as MV
+            MV.calcular(a.projeto, proj)
+        except Exception as e:
+            print(f"sem medida de movimento: {e}", file=sys.stderr)
     t = E.aplicar_tipo(proj, a.tipo)
     P.salvar(a.projeto, proj)
     aj = proj["ajustes"]

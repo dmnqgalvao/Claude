@@ -101,6 +101,11 @@ def transcrever(pasta, modelo="large-v3-turbo", dir_modelos=None, log=print):
         EN.calcular(pasta, proj)
     except Exception as e:
         log(f"sem energia do áudio: {e}")
+    try:
+        from . import movimento as MV
+        MV.calcular(pasta, proj)
+    except Exception as e:
+        log(f"sem medida de movimento: {e}")
     proj["palavras"] = palavras
     proj["modelo"] = modelo
     # vários arquivos: clipe de vídeo quase sem fala vira trecho de imagem (vlog, paisagem, b-roll)
