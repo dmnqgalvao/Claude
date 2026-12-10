@@ -1,5 +1,15 @@
 [
   {
+    "versao": "0.24.1",
+    "itens": [
+      "corte conferido contra 28 edições reais da Domi",
+      "quando a mesma chamada final sai em duas versões coladas (\"E você, o que faria diferente?\" e \"E você, como acha que vai ser?\"), fica a última",
+      "frase que termina e a seguinte que começa com a mesma palavra (\"o Vidya. O Vidya sempre fez\") não conta mais como gaguejo",
+      "o editor aprendeu o que a Domi tira por conteúdo: fala pra fora do roteiro, explicação repetida, promessa que enfraquece e blocos inteiros quando o vídeo passa de 90 s. Ele sugere esses cortes na entrega em vez de cortar sozinho",
+      "quando existem duas tomadas completas da mesma abertura, o editor mostra as duas na entrega e diz qual ficou"
+    ]
+  },
+  {
     "versao": "0.24.0",
     "itens": [
       "corte conferido contra 17 edições reais da Domi: o plugin mantém 96% do que ela manteve",

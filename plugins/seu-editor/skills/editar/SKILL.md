@@ -196,6 +196,21 @@ ed regravacoes "$PRJ" --desfazer  # tira todos os cortes automáticos de regrava
 quando não mudam o sentido e soam como enchimento. Na dúvida, mantenha. `--motivo vício`.
 Comentários fora do roteiro ("tá gravando?") saem com `--motivo fora do roteiro`.
 
+**Corte de conteúdo (o que a Domi tira inteiro).** Medido nas edições dela, depois das
+regravações sobram frases boas que ela tira mesmo assim. Leia procurando isto e **proponha
+na mensagem de entrega** (com os índices), sem cortar sozinho, a menos que a pessoa tenha
+pedido um tempo final:
+1. **outra versão da mesma chamada no fim** ("E você, o que faria diferente?" e logo depois
+   "E você, como acha que vai ser?"): fica uma só, quase sempre a última. O detector já corta
+   quando as duas estão coladas (motivo "outra versão da chamada final"); confira.
+2. **fala pra fora do roteiro**: resposta pra quem está atrás da câmera ("Sim, eu sei."),
+   correção de alguém ("Ortopedista não, é físico."), pergunta pra ela mesma.
+3. **explicação que repete o que já foi dito** com outras palavras, e promessa que enfraquece
+   ("não tô prometendo um milagre").
+4. **tempo**: quando o bruto passa muito de 90 s, ela tira blocos inteiros (um item da lista,
+   um detalhe técnico, um desvio do assunto) até ficar entre 60 e 90 s. Pergunte o tempo
+   alvo se a pessoa não disse e sugira quais blocos sairiam, do menos importante pro mais.
+
 **Destaques da legenda.** Uma ou duas palavras a cada duas ou três linhas: números, a
 promessa, o nome do produto. `ed destacar "$PRJ" 10 19-20`
 

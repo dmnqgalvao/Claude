@@ -65,10 +65,26 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
   régua (até ~0,35 s fica). Cortar pausa demais é o que deixa o vídeo "picotado".
 - **Entrada e saída:** entra 0,08 s antes da voz (entre 0,04 e 0,12); sai 0,12 s depois no
   meio da frase e 0,16 s no fim, nunca menos de 0,08 s. Trecho quase nunca tem menos de 0,8 s.
+- **O ar acompanha quem fala** (banco de 28 edições dela, corte do plugin comparado palavra
+  por palavra): pra quem fala devagar, com pausa típica de 0,5 s entre palavras, ela deixa
+  ~0,35 s de ar e sai mais tarde; pra quem fala corrido (0,15 s), ~0,15 s. O plugin ajusta
+  sozinho pela fala.
+- **Regravação tem parada:** quem regrava para (1,5 s ou mais, ou troca de arquivo) antes de
+  recomeçar. Fala corrida que retoma as mesmas palavras é a pessoa insistindo na ideia
+  (abertura que volta no fechamento, anáfora, "mais qualidade. Mais qualidade.") e fica.
+- **Final de palavra que o reconhecimento não escreveu fica.** A régua de pausa decide onde
+  o trecho termina.
 - **Qual tomada fica:** a de depois em 79% dos casos (a última tomada completa). Quando a frase
   boa vem colada num "e…", num "a…" ou numa tomada ruim, ela corta dentro da voz, no começo da
   palavra seguinte.
 - **Não limpe espontaneidade:** tropeço, riso e palavrão que têm graça ficam.
+- **Quando a tomada de antes ganha:** nos outros 21%, a primeira tomada era a melhor e a de
+  depois foi um recomeço reformulado que ela descartou inteiro. Quando houver duas tomadas
+  completas da mesma abertura, mostre as duas na entrega e diga qual ficou.
+- **Corte de conteúdo:** depois das regravações ela ainda tira frases boas: outra versão da
+  mesma chamada final (fica a última), fala pra fora do roteiro (resposta pra quem filma,
+  correção de alguém), explicação repetida, promessa que enfraquece e, quando o bruto passa
+  de ~90 s, blocos inteiros até ficar entre 60 e 90 s.
 - **Roteirize:** tire regravação, frase repetida e ideia que não entrou. **Nunca corte frase
   de venda ou CTA** por take imperfeito. Mantenha a muleta que abre bloco ("então assim").
 - **Dois regimes de trecho:** dinâmico (1,7-2,6 s por trecho, corta a cada frase) e calmo

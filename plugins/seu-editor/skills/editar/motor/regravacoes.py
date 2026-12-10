@@ -49,6 +49,11 @@ BASTIDOR = re.compile(r"\b(deixa eu pensar|deixa eu ver|o que (que )?eu (ia|vou)
                       r"vou (falar|fazer|come[cç]ar) de novo|de novo,? (do come[cç]o|vai)|errei|me perdi|"
                       r"pera[ií]|espera a[ií]|corta (isso|essa|a[ií])|pode cortar|t[aá] gravando)\b", re.I)
 
+# pergunta ou chamada pro público no fim do vídeo
+CHAMADA = re.compile(r"\b(e (você|vocês|tu)\b|me (conta|contem|conte|fala|falem|diz|digam)\b|coment[ae]|nos comentários|"
+                     r"esqueci (alguma|algum)|manda (esse|pra)|salva (esse|pra)|compartilha|link (da|na) bio|"
+                     r"(vocês|você) (têm|tem|acha|acham|faria|fariam)\b.*\?)", re.I)
+
 MOTIVO = "regravação"
 MOTIVO_GAGUEJO = "gaguejo"
 
@@ -181,6 +186,8 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
                             continue
                 if n == 1 and not inteira and prim[0] in PEQUENAS:
                     continue      # "pra praia", "pro programa"
+                if FIM_FRASE.search(vivas[a + n - 1]["t"].strip()) and vivas[j]["ini"] - vivas[a + n - 1]["fim"] < 0.9:
+                    continue      # "o Vidya. O Vidya sempre fez", "não é. É um funcional": frase nova
                 if n == 1 and prim[0] == "que" and a > 0 and vt[a - 1] in ("por", "porque", "o", "pq"):
                     continue      # "por que que eu falo isso?", "o que que é isso?"
                 if n >= 2 and inteira and all(x in ENFASE for x in prim):
@@ -378,6 +385,26 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
         if len(fa) <= 12 and BASTIDOR.search(texto) and not any(p.get("cortada") for p in fa):
             if any([_marcar(p, MOTIVO) for p in fa]):
                 achados.append((MOTIVO, fa[0]["i"], fa[-1]["i"], texto + " (bastidor)"))
+
+    # 11. a mesma chamada final gravada em versões diferentes, uma atrás da outra ("E você,
+    #     o que faria diferente?" / "E você, como acha que vai ser?"): fica a última
+    _regra[0] = 11
+    vivas_f = [f for f in frases if not all(p.get("cortada") for p in f)]
+    fim_fala = vivas_f[-1][-1]["fim"] if vivas_f else 0
+    corrida = []
+    for f in vivas_f + [None]:
+        eh = f is not None and len(f) <= 16 and f[0]["ini"] >= 0.6 * fim_fala and \
+            CHAMADA.search(" ".join(p["t"] for p in f)) and \
+            (not corrida or (f[0]["ini"] - corrida[-1][-1]["fim"] <= 3.0 and
+                             len(set(conteudo(f)) & set(conteudo(corrida[-1]))) >= 2))
+        if eh:
+            corrida.append(f)
+            continue
+        for g in corrida[:-1]:
+            if any([_marcar(p, MOTIVO) for p in g if not p.get("cortada")]):
+                achados.append((MOTIVO, g[0]["i"], g[-1]["i"], " ".join(p["t"] for p in g) + " (outra versão da chamada final)"))
+        corrida = [f] if f is not None and len(f) <= 16 and f[0]["ini"] >= 0.6 * fim_fala and \
+            CHAMADA.search(" ".join(p["t"] for p in f)) else []
 
     # 9. frase refeita logo em seguida: 70% das palavras de conteúdo voltam na próxima
     _regra[0] = 9
