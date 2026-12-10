@@ -84,21 +84,16 @@ def sem_fala(palavras, fala):
             p.update(cortada=True, motivo="sem fala", origem="auto")
 
 
-FIM = re.compile(r"[.!?…]$")
-
-
 def colar_falas(palavras):
-    """Fala sem texto colada nas duas palavras vizinhas, no meio da frase ("fininhas, [fala]
-    sem viço"), é respiro ou final de palavra que o reconhecimento não escreveu: a edição
-    manual mantém. Vira parte da palavra de antes em vez de corte. Devolve a lista nova."""
+    """Fala sem texto colada no fim de uma palavra ("fininhas, [fala]") é o final dela (ou o
+    respiro) que o reconhecimento cortou cedo: medido nas edições da Domi, ela mantém na
+    maioria das vezes, e quando tira é a régua de pausa que decide até onde. Vira parte da
+    palavra de antes em vez de corte. Devolve a lista nova."""
     out = []
-    for k, p in enumerate(palavras):
+    for p in palavras:
         if p.get("t") == "[fala]" and p.get("origem") == "auto" and p.get("cortada") and out:
             ant = out[-1]
-            dep = next((x for x in palavras[k + 1:] if x.get("t") != "[fala]"), None)
-            if ant.get("t") != "[fala]" and not ant.get("cortada") and not FIM.search(ant["t"].strip()) \
-                    and p["ini"] - ant["fim"] <= 0.1 and dep is not None and not dep.get("cortada") \
-                    and dep["ini"] - p["fim"] <= 0.1:
+            if ant.get("t") != "[fala]" and not ant.get("cortada") and p["ini"] - ant["fim"] <= 0.1:
                 ant["fim"] = max(ant["fim"], p["fim"])
                 continue
         out.append(p)

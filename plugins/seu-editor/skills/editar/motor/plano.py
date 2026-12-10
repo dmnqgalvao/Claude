@@ -63,7 +63,7 @@ def calcular_segmentos(proj):
     # pausa entre palavras pelo tempo do reconhecimento só a partir de 0,2 s; as menores
     # (respiro na vírgula) saem pela onda, que é mais precisa
     pausa_palavras = max(pausa_max, 0.20)
-    rg = P.regua(aj)
+    rg = P.regua(aj, palavras)
 
     def pausa_que_fica(ant):
         if rg and PONTUACAO_FINAL.search(ant["t"].strip()):
@@ -247,7 +247,7 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
         return segs
     db, passo, lim, fraco = e["db"], e["passo"], EN.limiar_voz(e), EN._fraco(e)
     minimo = max(0.08, pausa_max) + 2 * folga
-    rg = P.regua(proj.get("ajustes", {}))
+    rg = P.regua(proj.get("ajustes", {}), proj.get("palavras"))
     vivas = [p for p in proj.get("palavras", []) if not p.get("cortada")]
     out = []
     for ini, fim in segs:
@@ -367,7 +367,7 @@ def apertar_emendas(segs, palavras, proj):
         return segs
     from . import movimento as MV
     mv = MV.carregar(proj)
-    rg = P.regua(proj.get("ajustes", {}))
+    rg = P.regua(proj.get("ajustes", {}), palavras)
     antes_voz = rg["antes"] if rg else 0.05
     todas = sorted(palavras, key=lambda p: p["ini"])
     vivas = [p for p in todas if not p.get("cortada")]

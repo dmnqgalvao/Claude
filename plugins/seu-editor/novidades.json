@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.24.0",
+    "itens": [
+      "corte conferido contra 17 edições reais da Domi: o plugin mantém 96% do que ela manteve",
+      "a regra da mesma ideia regravada com outras palavras parou de cortar fala boa: palavra do assunto do vídeo não conta como prova, e só vale quando a pessoa parou antes de recomeçar ou trocou de arquivo",
+      "repetição de propósito fica: anáfora com vírgula, \"mais qualidade. Mais qualidade.\" e \"por que que\"",
+      "palavra que o reconhecimento escreveu duas vezes some da legenda sem cortar nada",
+      "o final de palavra que o reconhecimento não escreveu fica no vídeo em vez de virar corte",
+      "o ar que sobra nas pausas e a saída de cada trecho acompanham o ritmo de quem fala: mais folga pra quem fala devagar, menos pra quem fala corrido",
+      "conversa de bastidor no meio do take (\"deixa eu pensar o que eu vou falar\", \"peraí, vou de novo\") sai sozinha",
+      "cada corte automático guarda qual regra o fez"
+    ]
+  },
+  {
     "versao": "0.23.1",
     "itens": [
       "a legenda padrão volta como era: fonte, cor e entrada de baixo pra cima eram dos vídeos da Domi, não regra geral. A entrada sobe continua como opção na aba texto"

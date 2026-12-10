@@ -44,6 +44,11 @@ GENERICAS = {
 # muleta que a pessoa solta antes de começar a frase do take ("E... tem uma técnica")
 MULETAS_INICIO = {"e", "aí", "ai", "então", "entao", "é", "eh", "bom", "tipo", "enfim", "ok", "tá", "ta"}
 
+# a pessoa falando com ela mesma ou com quem grava, no meio do take
+BASTIDOR = re.compile(r"\b(deixa eu pensar|deixa eu ver|o que (que )?eu (ia|vou) falar|esqueci o que|"
+                      r"vou (falar|fazer|come[cç]ar) de novo|de novo,? (do come[cç]o|vai)|errei|me perdi|"
+                      r"pera[ií]|espera a[ií]|corta (isso|essa|a[ií])|pode cortar|t[aá] gravando)\b", re.I)
+
 MOTIVO = "regravação"
 MOTIVO_GAGUEJO = "gaguejo"
 
@@ -78,7 +83,7 @@ def _voz(EN, e, t0, t1):
     return sum(1 for i in range(max(0, int(t0 / passo)), min(len(db), int(t1 / passo))) if db[i] >= lim) * passo
 
 
-def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None):
+def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None, arquivos=None):
     """Marca regravações e gaguejos. Devolve [(motivo, i_ini, i_fim, texto)] do que cortou."""
     # compara a fala inteira (inclusive o que já foi cortado), menos as hesitações,
     # pra alinhar as tentativas pelo começo de verdade
@@ -115,7 +120,12 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
             # (reformulada). Se difere muito, é repetição de propósito e fica.
             seguinte = set(tok[b:b + tamanho + 6])
             volta = sum(1 for x in tok[a:b] if x in seguinte) / max(1, tamanho)
-            if 0 < tamanho <= 45 and (tamanho - igual <= max(3, int(0.4 * tamanho)) or volta >= 0.75):
+            # anáfora: "não entende nada de mercado, não entende nada de patrimônio". A 1ª
+            # vez fecha com vírgula e termina com 2 ou mais palavras de conteúdo diferentes
+            resto = [x for x in tok[a + igual:b] if x and x not in PEQUENAS]
+            anafora = seq[b - 1]["t"].strip().endswith(",") and len(resto) >= 2 and \
+                not set(resto) & set(tok[b:b + tamanho + 4])
+            if 0 < tamanho <= 45 and not anafora and (tamanho - igual <= max(3, int(0.4 * tamanho)) or volta >= 0.75):
                 trecho = seq[a:b]
                 if any([_marcar(p, MOTIVO) for p in trecho]):
                     achados.append((MOTIVO, trecho[0]["i"], trecho[-1]["i"], " ".join(p["t"] for p in trecho)))
@@ -171,6 +181,8 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
                             continue
                 if n == 1 and not inteira and prim[0] in PEQUENAS:
                     continue      # "pra praia", "pro programa"
+                if n == 1 and prim[0] == "que" and a > 0 and vt[a - 1] in ("por", "porque", "o", "pq"):
+                    continue      # "por que que eu falo isso?", "o que que é isso?"
                 if n >= 2 and inteira and all(x in ENFASE for x in prim):
                     continue
                 # repetição de ênfase ("fecha roda, fecha roda", "vai pra cima, vai pra cima"):
@@ -178,7 +190,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
                 # segunda vez termina a frase. Recomeço ("para transformar os, para
                 # transformar os") termina em palavra pequena e segue a frase
                 if n >= 2 and inteira and prim[-1] not in PEQUENAS and \
-                        re.search(r"[,!]$", vivas[a + n - 1]["t"].strip()) and \
+                        re.search(r"[,!.?]$", vivas[a + n - 1]["t"].strip()) and \
                         (QUEBRA.search(vivas[j + n - 1]["t"].strip()) or re.search(r"[,!]$", vivas[j + n - 1]["t"].strip())):
                     continue
                 trecho = vivas[a:j]
@@ -249,6 +261,8 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     #    janela de 6 palavras de conteúdo; se 4 delas voltam juntas mais adiante (até 2,5 min)
     #    numa janela de 10, a 1ª vez é tentativa velha e sai
     _regra[0] = 7
+    # começo de cada arquivo (outro take) depois do primeiro: conta como parada
+    emendas = [a["ini"] for a in (arquivos or [])[1:]]
     viv = [p for p in palavras if not p.get("cortada")]
     cont = [(k, _norm(p["t"])) for k, p in enumerate(viv) if _norm(p["t"]) and _norm(p["t"]) not in PEQUENAS]
     marcar = set()
@@ -286,6 +300,14 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
             jw = [w for _, w in janela]
             seguidas = any(jw[x:x + 3] == seq_dep[y:y + 3] for x in range(len(jw) - 2) for y in range(len(seq_dep) - 2))
             fortes = len(comuns - genericas) >= 2 or (perto and seguidas)
+            # quem regrava para antes de recomeçar: entre a 1ª versão e a 2ª tem uma parada
+            # (1,5 s ou mais). Fala corrida que retoma as mesmas palavras é a pessoa
+            # insistindo na ideia (abertura que volta no fechamento, anáfora) e fica
+            if fortes:
+                k0, k1 = palavras.index(viv[janela[-1][0]]), palavras.index(viv[cont[m][0]])
+                parou = any(palavras[t + 1]["ini"] - palavras[t]["fim"] >= 1.5 for t in range(k0, k1)) or \
+                    any(viv[janela[0][0]]["ini"] < x <= palavras[k1]["ini"] for x in emendas)
+                fortes = parou
             if fortes and (len(comuns) >= 4 or (perto and len(comuns) >= 3 and mesma_ordem)):
                 # longe (mais de 40 s), a frase regravada volta quase inteira. Se só as
                 # palavras do assunto voltam ("pele", "lábio", "glow" num vídeo de produto, a
@@ -348,6 +370,14 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
         if pausa >= 0.25 or LARGADA.search(p["t"]):
             if _marcar(p, MOTIVO):
                 achados.append((MOTIVO, p["i"], p["i"], p["t"] + " (muleta no começo do take)"))
+
+    # 10. bastidor: "Deixa eu pensar o que eu vou falar", "peraí, vou de novo"
+    _regra[0] = 10
+    for fa in frases:
+        texto = " ".join(p["t"] for p in fa)
+        if len(fa) <= 12 and BASTIDOR.search(texto) and not any(p.get("cortada") for p in fa):
+            if any([_marcar(p, MOTIVO) for p in fa]):
+                achados.append((MOTIVO, fa[0]["i"], fa[-1]["i"], texto + " (bastidor)"))
 
     # 9. frase refeita logo em seguida: 70% das palavras de conteúdo voltam na próxima
     _regra[0] = 9

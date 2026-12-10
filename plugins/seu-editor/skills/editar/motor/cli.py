@@ -647,7 +647,7 @@ def cmd_regravacoes(a):
                 if p.get("motivo") == "hesitação" and p.get("origem") == "auto" and not HESITACAO.match(normalizar(p["t"])):
                     p.update(cortada=False); p.pop("motivo", None); p.pop("origem", None)
         from . import energia as EN
-        achados = R.detectar(pal, energia=EN.carregar(proj))
+        achados = R.detectar(pal, energia=EN.carregar(proj), arquivos=proj.get("arquivos"))
         for motivo, i, f, txt in achados:
             print(f"{motivo:11} {i}-{f}: {txt}")
         marcadas = [(p.get("motivo"), p["i"]) for p in pal if p.get("origem") == "auto" and p.get("motivo") in (R.MOTIVO, R.MOTIVO_GAGUEJO)]

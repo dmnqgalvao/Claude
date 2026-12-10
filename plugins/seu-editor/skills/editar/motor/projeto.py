@@ -42,9 +42,22 @@ REGUA_DOMI = {
 REGUAS = {"domi": REGUA_DOMI, "selfie": REGUA_DOMI}
 
 
-def regua(aj):
-    """A régua fina do ritmo, ou None pros ritmos antigos (seco, calmo, natural, acelerado)."""
-    return REGUAS.get((aj or {}).get("ritmo") or "domi") if (aj or {}).get("ritmo", "domi") in REGUAS else None
+def regua(aj, palavras=None):
+    """A régua fina do ritmo, ou None pros ritmos antigos (seco, calmo, natural, acelerado).
+    Com as palavras, o ar que sobra nas pausas encurtadas segue o ritmo de quem fala: medido
+    em 17 edições dela, quem fala devagar (pausa típica de 0,5 s entre palavras) fica com
+    ~0,33 s de ar, quem fala corrido (0,15 s) fica com ~0,18 s."""
+    rg = REGUAS.get((aj or {}).get("ritmo") or "domi") if (aj or {}).get("ritmo", "domi") in REGUAS else None
+    if rg and palavras:
+        vivas = [p for p in palavras if not p.get("cortada") and p.get("t") != "[fala]"]
+        vaos = sorted(b["ini"] - a["fim"] for a, b in zip(vivas, vivas[1:]) if 0.02 < b["ini"] - a["fim"] < 2.0)
+        if len(vaos) >= 10:
+            ar = min(0.38, max(0.15, 0.12 + 0.4 * vaos[len(vaos) // 2]))
+            k = ar / (rg["sobra_depois"] + rg["sobra_antes"])
+            rg = dict(rg, sobra_depois=round(rg["sobra_depois"] * k, 3), sobra_antes=round(rg["sobra_antes"] * k, 3),
+                      sobra_longa=round(min(0.5, rg["sobra_longa"] * k), 3),
+                      depois=round(rg["depois"] * k, 3), depois_fim=round(rg["depois_fim"] * k, 3))
+    return rg
 
 
 EXT_VIDEO = (".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".mts")
