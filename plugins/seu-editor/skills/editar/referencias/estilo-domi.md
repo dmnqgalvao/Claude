@@ -105,10 +105,11 @@ segue a régua acima. O que vale do selfie:
 - Insertos em metade dos projetos: 1 a cada ~10 s, 2,6 s cada, o 1º já em ~0,4 s; 46% entram
   bem num corte (escondem a emenda). Entrada e saída em Fade de 0,17-0,39 s, às vezes Zoom In
   de 0,3 s.
-- Legenda: ~3 palavras por vez, ~0,7 s cada, branca (#F7F7F7), entra com Slide Up. Fonte
-  principal Alte Haas Grotesk; também SF Pro Display Bold, Indivisible Bold, Avenir Heavy e
-  Creato Display ExtraBold.
-- Texto de destaque: rosa #fb76b2 (a cor dela) ou branco, entra com Pop In.
+- Legenda: ~3 palavras por vez, ~0,7 s cada. Fonte, cor e animação de entrada mudam de cliente
+  pra cliente (nos vídeos dela: Alte Haas, branco, entrando de baixo pra cima), então **não
+  são padrão**: siga a receita do cliente ou o que a pessoa pedir. O que vale pra todos é a
+  lógica do destaque (quais palavras ganham destaque e como ele aparece, seção 4).
+- Texto de destaque entra com Pop In na maioria; cor e fonte seguem a marca do cliente.
 - Transição quase nunca: corte seco. Cor: filtros 4K na maioria.
 
 ## 3. Enquadramento e zoom

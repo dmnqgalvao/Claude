@@ -1,5 +1,11 @@
 [
   {
+    "versao": "0.23.1",
+    "itens": [
+      "a legenda padrão volta como era: fonte, cor e entrada de baixo pra cima eram dos vídeos da Domi, não regra geral. A entrada sobe continua como opção na aba texto"
+    ]
+  },
+  {
     "versao": "0.23.0",
     "itens": [
       "régua de corte medida em 21 projetos da Domi (2.614 pausas): pausa até 0,4 s fica inteira (0,55 s em fim de frase), a maior é encurtada deixando ar, nunca arrancada. Acaba o picotado",
