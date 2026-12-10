@@ -84,6 +84,29 @@ def sem_fala(palavras, fala):
             p.update(cortada=True, motivo="sem fala", origem="auto")
 
 
+FIM = re.compile(r"[.!?…]$")
+
+
+def colar_falas(palavras):
+    """Fala sem texto colada nas duas palavras vizinhas, no meio da frase ("fininhas, [fala]
+    sem viço"), é respiro ou final de palavra que o reconhecimento não escreveu: a edição
+    manual mantém. Vira parte da palavra de antes em vez de corte. Devolve a lista nova."""
+    out = []
+    for k, p in enumerate(palavras):
+        if p.get("t") == "[fala]" and p.get("origem") == "auto" and p.get("cortada") and out:
+            ant = out[-1]
+            dep = next((x for x in palavras[k + 1:] if x.get("t") != "[fala]"), None)
+            if ant.get("t") != "[fala]" and not ant.get("cortada") and not FIM.search(ant["t"].strip()) \
+                    and p["ini"] - ant["fim"] <= 0.1 and dep is not None and not dep.get("cortada") \
+                    and dep["ini"] - p["fim"] <= 0.1:
+                ant["fim"] = max(ant["fim"], p["fim"])
+                continue
+        out.append(p)
+    for k, p in enumerate(out):
+        p["i"] = k
+    return out
+
+
 def recuperar(modelo, audio, palavras, prompt, hesitacao, log=print):
     """Lê de novo os buracos e devolve a lista nova de palavras (reindexada)."""
     fala = _fala(audio)
@@ -125,9 +148,8 @@ def recuperar(modelo, audio, palavras, prompt, hesitacao, log=print):
     for p in novos:
         if hesitacao(p["t"]):
             p.update(cortada=True, motivo="hesitação", origem="auto")
-    todas = sorted(palavras + novos + marcas, key=lambda p: (p["ini"], p["fim"]))
-    for k, p in enumerate(todas):
-        p["i"] = k
+    todas = colar_falas(sorted(palavras + novos + marcas, key=lambda p: (p["ini"], p["fim"])))
+    marcas = [p for p in todas if p.get("t") == "[fala]"]
     log(f"{len(novos)} palavras recuperadas, {len(marcas)} trechos de fala sem texto marcados")
     return todas, len(novos), len(marcas)
 

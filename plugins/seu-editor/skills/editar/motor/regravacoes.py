@@ -52,10 +52,13 @@ def _norm(t):
     return re.sub(r"[^\wÀ-ÿ]", "", (t or "").strip().lower())
 
 
+_regra = [0]   # regra que está rodando agora: fica anotada na palavra (pra revisão e pra medir)
+
+
 def _marcar(p, motivo):
     if p.get("origem") == "voce" or p.get("cortada"):
         return False
-    p.update(cortada=True, motivo=motivo, origem="auto")
+    p.update(cortada=True, motivo=motivo, origem="auto", regra=_regra[0])
     return True
 
 
@@ -69,6 +72,12 @@ def _maior_silencio(EN, e, t0, t1):
     return maior * passo
 
 
+def _voz(EN, e, t0, t1):
+    """Quanto tempo tem voz (acima do limiar) entre t0 e t1, em segundos."""
+    db, passo, lim = e["db"], e["passo"], EN.limiar_voz(e)
+    return sum(1 for i in range(max(0, int(t0 / passo)), min(len(db), int(t1 / passo))) if db[i] >= lim) * passo
+
+
 def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None):
     """Marca regravações e gaguejos. Devolve [(motivo, i_ini, i_fim, texto)] do que cortou."""
     # compara a fala inteira (inclusive o que já foi cortado), menos as hesitações,
@@ -78,6 +87,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     achados = []
 
     # 1. regravações
+    _regra[0] = 1
     j = 1
     while j < len(seq):
         candidatos = []
@@ -121,6 +131,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     def igual(x, y, ultima):
         return x == y or (ultima and len(x) >= 2 and len(y) > len(x) and y.startswith(x))
 
+    _regra[0] = 2
     vivas = [p for p in palavras if not p.get("cortada")]
     vt = [_norm(p["t"]) for p in vivas]
     j = 1
@@ -147,6 +158,17 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
                     pausa = vivas[j]["ini"] - vivas[a]["fim"] > 0.25
                     if prim[0] in ENFASE or not (pausa or len(prim[0]) <= 3 or vivas[a].get("prob", 1) < 0.6):
                         continue
+                    if energia:
+                        # o reconhecimento às vezes escreve a mesma palavra duas vezes, a 1ª em
+                        # cima do silêncio de antes ("resultado, comenta comenta aqui"). Sem voz
+                        # própria, ela vira fantasma: sai da legenda e não corta nada
+                        from . import energia as EN
+                        x = vivas[a]
+                        if _voz(EN, energia, x["ini"] + 0.04, min(x["fim"], vivas[j]["ini"]) - 0.02) < 0.06:
+                            if _marcar(x, MOTIVO_GAGUEJO):
+                                x["tempo_orig"] = [x["ini"], x["fim"]]
+                                x["ini"] = x["fim"] = round(min(x["fim"], vivas[j]["ini"]), 3)
+                            continue
                 if n == 1 and not inteira and prim[0] in PEQUENAS:
                     continue      # "pra praia", "pro programa"
                 if n >= 2 and inteira and all(x in ENFASE for x in prim):
@@ -183,6 +205,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     # 4. a mesma frase gravada de novo bem depois (take inteiro repetido): fica a última.
     #    Conta como a mesma frase quando quase todas as palavras de conteúdo voltam e no
     #    máximo uma fica de fora ("problema no coração" e "problema de visão" ficam as duas).
+    _regra[0] = 4
     for n, fa in enumerate(frases):
         ca = conteudo(fa)
         if len(ca) < 2 or any(p.get("cortada") for p in fa):
@@ -203,6 +226,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     def parecida(x, y):
         return x == y or (len(x) >= 4 and len(y) >= 4 and x[:4] == y[:4])
 
+    _regra[0] = 5
     for n, fa in enumerate(frases[:-1]):
         largada = bool(LARGADA.search(fa[-1]["t"]))
         if (len(fa) > (6 if largada else 3)) or (FIM_FRASE.search(fa[-1]["t"]) and not largada) \
@@ -224,6 +248,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
     # 7. a mesma ideia regravada com outras palavras (outro take, "5" e "5 opção 2"):
     #    janela de 6 palavras de conteúdo; se 4 delas voltam juntas mais adiante (até 2,5 min)
     #    numa janela de 10, a 1ª vez é tentativa velha e sai
+    _regra[0] = 7
     viv = [p for p in palavras if not p.get("cortada")]
     cont = [(k, _norm(p["t"])) for k, p in enumerate(viv) if _norm(p["t"]) and _norm(p["t"]) not in PEQUENAS]
     marcar = set()
@@ -233,6 +258,12 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
         nfrase[k] = f
         if QUEBRA.search(p["t"]) or (k + 1 < len(viv) and viv[k + 1]["ini"] - p["fim"] > 0.9):
             f += 1
+    # palavras do assunto do vídeo ("pele", "lábio" e "glow" numa publi de skincare) voltam
+    # em frase atrás de frase: valem tanto quanto as genéricas pra provar regravação
+    em_frases = {}
+    for k, w in cont:
+        em_frases.setdefault(w, set()).add(nfrase[k])
+    genericas = GENERICAS | {w for w, fs in em_frases.items() if len(fs) >= 4}
     for n in range(len(cont) - 5):
         janela = cont[n:n + 6]
         if nfrase[janela[0][0]] != nfrase[janela[-1][0]] and nfrase[janela[-1][0]] - nfrase[janela[0][0]] > 1:
@@ -251,8 +282,19 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
             mesma_ordem = ordem_a == sorted(ordem_a, key=lambda w: ordem_b.index(w))
             # e pelo menos 2 das coincidências são palavras que dizem o assunto (não "todo",
             # "mundo", "tem"): falas vizinhas sobre a mesma coisa dividem essas à toa
-            fortes = len(comuns - GENERICAS) >= 2
+            # ou um pedaço de 3 palavras seguidas volta igualzinho ("ciclismo muda muito")
+            jw = [w for _, w in janela]
+            seguidas = any(jw[x:x + 3] == seq_dep[y:y + 3] for x in range(len(jw) - 2) for y in range(len(seq_dep) - 2))
+            fortes = len(comuns - genericas) >= 2 or (perto and seguidas)
             if fortes and (len(comuns) >= 4 or (perto and len(comuns) >= 3 and mesma_ordem)):
+                # longe (mais de 40 s), a frase regravada volta quase inteira. Se só as
+                # palavras do assunto voltam ("pele", "lábio", "glow" num vídeo de produto, a
+                # abertura retomada no fim), o resto da frase fica sem par e ela é fala boa
+                if not perto:
+                    fr = [w for k, w in cont if nfrase[k] == nfrase[janela[0][0]] and w not in genericas] or ["?"]
+                    adiante = {w for _, w in cont[m:m + len(fr) + 6]}
+                    if sum(1 for w in fr if w in adiante) < 0.6 * len(fr):
+                        continue
                 # marca só até o fim da frase onde a janela começa: a frase seguinte pode
                 # ser outra tomada (o começo do próximo arquivo)
                 ultima_frase = nfrase[janela[0][0]]
@@ -271,6 +313,7 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
 
     # 6. murmúrio de correção ("não, não, não", "peraí, de novo") e palavra solta entre
     #    pausas longas ("Agora," sozinho): não é conteúdo
+    _regra[0] = 6
     vivas = [p for p in palavras if not p.get("cortada")]
     for n, fa in enumerate(frases):
         if any(p.get("cortada") for p in fa):
@@ -279,13 +322,19 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
         antes = fa[0]["ini"] - frases[n - 1][-1]["fim"] if n else 9
         depois = frases[n + 1][0]["ini"] - fa[-1]["fim"] if n + 1 < len(frases) else 9
         murmurio = ta and all(x in MURMURIO for x in ta) and len(ta) <= 6
-        solta = len(fa) == 1 and not FIM_FRASE.search(fa[0]["t"]) and antes > 0.8 and depois > 0.8
+        # a pausa tem que ser silêncio de verdade: se o vão é uma tentativa que já saiu
+        # ("vamos | para transformar os, | para transformar os seus"), a palavra faz parte da frase
+        pos = palavras.index(fa[0]), palavras.index(fa[-1])
+        colada = (pos[0] > 0 and palavras[pos[0] - 1].get("cortada") and fa[0]["ini"] - palavras[pos[0] - 1]["fim"] < 0.8) or \
+                 (pos[1] + 1 < len(palavras) and palavras[pos[1] + 1].get("cortada") and palavras[pos[1] + 1]["ini"] - fa[-1]["fim"] < 0.8)
+        solta = len(fa) == 1 and not FIM_FRASE.search(fa[0]["t"]) and antes > 0.8 and depois > 0.8 and not colada
         if murmurio or solta:
             if any([_marcar(p, MOTIVO) for p in fa]):
                 achados.append((MOTIVO, fa[0]["i"], fa[-1]["i"], " ".join(p["t"] for p in fa)))
 
     # 8. muleta solta no começo do take ("E... tem uma técnica", "Aí... o ideal"): primeira
     #    palavra depois de um intervalo (outro take), separada da frase por uma pausa
+    _regra[0] = 8
     vivas = [p for p in palavras if not p.get("cortada")]
     for k, p in enumerate(vivas[:-1]):
         comeco = k == 0 or p["ini"] - vivas[k - 1]["fim"] > 0.9
@@ -300,6 +349,8 @@ def detectar(palavras, janela_palavras=60, janela_s=30.0, minimo=3, energia=None
             if _marcar(p, MOTIVO):
                 achados.append((MOTIVO, p["i"], p["i"], p["t"] + " (muleta no começo do take)"))
 
+    # 9. frase refeita logo em seguida: 70% das palavras de conteúdo voltam na próxima
+    _regra[0] = 9
     for fa, fb in zip(frases, frases[1:]):
         ca, cb = conteudo(fa), set(conteudo(fb))
         if len(ca) < 3 or fb[0]["ini"] - fa[-1]["fim"] > 6 or fa[-1]["t"].strip().endswith("?"):
@@ -318,6 +369,9 @@ def desfazer(palavras):
             p.update(cortada=False)
             p.pop("motivo", None)
             p.pop("origem", None)
+            p.pop("regra", None)
+            if p.get("tempo_orig"):
+                p["ini"], p["fim"] = p.pop("tempo_orig")
             n += 1
     return n
 
