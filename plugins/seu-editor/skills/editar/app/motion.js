@@ -128,6 +128,11 @@
         const p = c01((t - b.ini_out) / (v.animacao === "pop" ? .11 : .16));
         if (v.animacao === "pop") el.style.scale = r3(.78 + .22 * p);
         if (v.animacao === "fade") el.style.opacity = r3(p * c01((b.fim_out - t) / .12));
+        if (v.animacao === "sobe") {   // slide up, a entrada de legenda que ela mais usa
+          const e = 1 - Math.pow(1 - p, 3);
+          el.style.translate = `0 ${r3((1 - e) * 0.025 * (v.tamanho || 46) * 10)}px`;
+          el.style.opacity = r3(Math.min(1, p * 1.6));
+        }
         let ativa = -1;
         if (v.modo_ativa !== "nenhum") b.palavras.forEach((w, j) => { if (t >= w.ini_out && t < w.fim_out) ativa = j; });
         el.querySelectorAll("span").forEach((sp, j) => {

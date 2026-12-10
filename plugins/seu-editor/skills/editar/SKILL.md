@@ -222,9 +222,8 @@ Ele põe velocidade, ritmo, zoom, modo de legenda e sons. A velocidade sai do ri
 mostra a medida): quem já fala rápido é menos acelerado, até 1,1x; no `selfie`, a partir de 5,5
 sílabas/s fica em 1,0x. **Takes curtos de
 celular, uma ou duas frases por arquivo, são sempre `selfie`**, qualquer que seja o assunto:
-plano fixo (1,03x, sem zoom por frase, sem `ed rosto --trechos`), respiro de 0,1 s sai até na
-vírgula, cada take entra 30 ms antes da voz e sai antes da mão aparecer pra parar a gravação
-(medido no movimento da imagem). Depois **leia
+plano fixo (1,03x, sem zoom por frase, sem `ed rosto --trechos`), muleta solta no começo do
+take sai e o take sai antes da mão aparecer pra parar a gravação (medido no movimento da imagem). Depois **leia
 `${CLAUDE_SKILL_DIR}/referencias/estilo-domi.md`** (curto, medido nas edições dela): texto,
 insertos, gancho, fim e som seguem esse arquivo. Pros comandos e detalhes de cascata,
 modelos de abertura, insertos, meia tela, cor e escada de zoom, leia
@@ -233,7 +232,7 @@ modelos de abertura, insertos, meia tela, cor e escada de zoom, leia
 
 O essencial, se não der pra ler o arquivo agora:
 - o vídeo começa na frase forte; nunca "oi gente"; o 1º quadro já é gancho
-- fala 1,1-1,3x; pausa sai a partir de ~0,2 s, sem corte colado
+- fala 1,0-1,3x; pausa até 0,4 s fica inteira; a maior é encurtada deixando ~0,24 s de ar (nunca arrancada)
 - zoom de 2 câmeras por bloco de ideia; nada de zoom lento
 - texto pequeno e elegante; palavra-chave em outra fonte; nunca palavra gigante em CAIXA ALTA solta
 - insert literal na palavra que nomeia a coisa, sem moldura; rosto sozinho na tese, nos itens, na marca, na emoção e no CTA; insertos param antes do fim
@@ -266,8 +265,8 @@ O fim do vídeo merece atenção especial: corte antes da pessoa andar até a c�
 mede o rosto em cada trecho (a pessoa muda de lugar entre tomadas) e o plano normal ganha um
 zoom leve (até 1,12x) quando é preciso pra centralizar. Rode de novo se os cortes mudarem.
 
-As emendas já saem apertadas pela onda do áudio (entram 30 ms antes da voz de verdade, ignorando barulho de
-mão, e saem 50 ms depois), e palavrinha escrita onde não tem voz (careta, estalo, respiração) já sai cortada
+As emendas já saem pela onda do áudio com a régua medida nas edições dela (entram 0,08 s antes
+da voz de verdade, ignorando barulho de mão, e saem 0,12 s depois, 0,16 s no fim de frase), e palavrinha escrita onde não tem voz (careta, estalo, respiração) já sai cortada
 com motivo "sem fala".
 
 Palavra que fica no vídeo mas não deve aparecer na legenda (nome repetido, palavra que o

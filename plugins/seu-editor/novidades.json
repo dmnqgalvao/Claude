@@ -1,5 +1,16 @@
 [
   {
+    "versao": "0.23.0",
+    "itens": [
+      "régua de corte medida em 21 projetos da Domi (2.614 pausas): pausa até 0,4 s fica inteira (0,55 s em fim de frase), a maior é encurtada deixando ar, nunca arrancada. Acaba o picotado",
+      "entrada 0,08 s antes da voz e saída 0,12 s depois (0,16 s no fim de frase), nunca menos de 0,08 s",
+      "pedaço menor que 0,8 s separado só por pausa curta volta a ficar junto",
+      "o selfie segue a mesma régua; o corte justo da dica de selfie foi exceção",
+      "legenda jeito domi: Alte Haas Grotesk, branco #F7F7F7, 3 palavras, entrando de baixo pra cima (nova entrada sobe)",
+      "teste cego da publi: 98% do que a Domi manteve (antes 96%)"
+    ]
+  },
+  {
     "versao": "0.22.1",
     "itens": [
       "o fim do take sai antes da mão aparecer pra parar a gravação, e o começo entra depois que ela sai da frente da lente (medido no movimento da imagem)"

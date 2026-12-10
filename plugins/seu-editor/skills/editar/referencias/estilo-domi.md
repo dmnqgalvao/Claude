@@ -43,7 +43,7 @@ vale acima disto quando a pessoa cita o cliente.
 | `receita` | preparo e degustação | 1,0x · b-roll ~50% · música só no fim |
 | `andando` | caminha mostrando um lugar | 1,1x · sem zoom digital (o corte troca lugar e distância) |
 | `narrado` | voz em off sobre imagens | ver seção narrado do SKILL |
-| `selfie` | takes curtos de celular, 1-2 frases por arquivo, qualquer assunto | 1,0-1,1x pela fala · plano fixo 1,03 · respiro de 0,1 s sai · legenda pequena |
+| `selfie` | takes curtos de celular, 1-2 frases por arquivo, qualquer assunto | 1,0-1,1x pela fala · plano fixo 1,03 · legenda pequena |
 
 O comando só põe os números. Textos, insertos e sons especiais seguem as seções abaixo.
 
@@ -51,8 +51,23 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
 
 - **Velocidade única** pro vídeo inteiro. Padrão 1,2x; 1,1 em publi premium; 1,25-1,3 em
   anúncio e venda longa.
-- **Pausa:** sai pausa a partir de ~0,2 s, com colchão de 0,05-0,1 s (ritmo `domi`, já é o
-  padrão). Não corte colado. Depois do gancho, tire micro-pausas de 0,13-0,33 s que sobraram.
+- **Pausa (medido em 21 projetos, 2.614 pausas; ritmo `domi`, já é o padrão):**
+
+  | pausa entre duas falas | ela mantém | quando encurta, sobra |
+  |---|---|---|
+  | até 0,4 s | 87-100% | fica inteira |
+  | 0,4-0,6 s | 54% | ~0,21 s |
+  | 0,6-1,0 s | 19% | ~0,29 s |
+  | mais de 1 s | 8% | ~0,38 s |
+
+  Em fim de frase a pausa fica até ~0,55 s. Ela quase nunca arranca a pausa inteira (1%):
+  encurta deixando 0,14 s depois da fala e 0,09 s antes da próxima. Respiro segue a mesma
+  régua (até ~0,35 s fica). Cortar pausa demais é o que deixa o vídeo "picotado".
+- **Entrada e saída:** entra 0,08 s antes da voz (entre 0,04 e 0,12); sai 0,12 s depois no
+  meio da frase e 0,16 s no fim, nunca menos de 0,08 s. Trecho quase nunca tem menos de 0,8 s.
+- **Qual tomada fica:** a de depois em 79% dos casos (a última tomada completa). Quando a frase
+  boa vem colada num "e…", num "a…" ou numa tomada ruim, ela corta dentro da voz, no começo da
+  palavra seguinte.
 - **Não limpe espontaneidade:** tropeço, riso e palavrão que têm graça ficam.
 - **Roteirize:** tire regravação, frase repetida e ideia que não entrou. **Nunca corte frase
   de venda ou CTA** por take imperfeito. Mantenha a muleta que abre bloco ("então assim").
@@ -62,16 +77,15 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
   pra trocar o zoom (automático).
 - **Rajada de cortes** de 0,15-0,5 s só no clímax ou na palavra-adjetivo final.
 
-### Takes de selfie (medido numa dica gravada em 10 takes, ferramenta x edição dela)
+### Takes de selfie (uma dica gravada em 10 takes, ferramenta x edição dela)
 
-- **Entrada:** 30 ms antes do primeiro som da voz, medido na onda. O reconhecimento marca a
-  1ª palavra desde o 0,0 s e entre 0,2 e 0,4 s aparece a mão apertando o celular pra gravar.
-  A voz costuma começar entre 0,5 e 0,7 s do arquivo.
-- **Saída:** 50 ms depois da última palavra, e antes da primeira mexida grande na imagem
-  depois da voz (a mão indo parar a gravação). A ferramenta mede o movimento quadro a quadro na
-  metade de baixo e corta antes dele.
-- **Respiro:** sai a partir de 0,1 s, dentro da frase também (ela cortou 0,10, 0,10, 0,17 e
-  0,30 s na vírgula). O corte não aparece porque o plano não muda.
+O corte justo desse vídeo (saída colada na voz, respiro de 0,1 s tirado) foi exceção: o ritmo
+segue a régua acima. O que vale do selfie:
+
+- **Entrada:** pela voz de verdade, medida na onda. O reconhecimento marca a 1ª palavra desde
+  o 0,0 s e entre 0,2 e 0,4 s aparece a mão apertando o celular pra gravar.
+- **Saída:** antes da primeira mexida grande na imagem depois da voz (a mão indo parar a
+  gravação), medida quadro a quadro na metade de baixo.
 - **Muleta no começo do take:** "E", "Aí", "Então" separados da frase por pausa saem ("E...
   tem uma técnica"). Colados na frase ficam ("E aí me diz", "E saber pedalar").
 - **Plano fixo** em escala 1,03 o vídeo todo: zoom trocando por frase, rosto recentrado por
@@ -82,6 +96,20 @@ O comando só põe os números. Textos, insertos e sons especiais seguem as seç
   meio da frase.
 - Resultado da edição dela: 46,5 s em 1,0x, 17 trechos. A ferramenta antes das regras: 51,2 s
   na mesma velocidade, quase 5 s de respiro e mão a mais.
+
+### Medido em 68 projetos (estilo)
+
+- Trecho mediano de 2,9 s, ~2,8 cortes a cada 10 s. Velocidade mais usada: 1,0x, depois 1,2x.
+- Zoom: base 1,0; closes entre 1,05 e 1,28 (mais comuns 1,12, 1,15 e 1,28); o plano muda em
+  ~20% dos cortes (a cada ~3,8 s). Zoom animado é raro.
+- Insertos em metade dos projetos: 1 a cada ~10 s, 2,6 s cada, o 1º já em ~0,4 s; 46% entram
+  bem num corte (escondem a emenda). Entrada e saída em Fade de 0,17-0,39 s, às vezes Zoom In
+  de 0,3 s.
+- Legenda: ~3 palavras por vez, ~0,7 s cada, branca (#F7F7F7), entra com Slide Up. Fonte
+  principal Alte Haas Grotesk; também SF Pro Display Bold, Indivisible Bold, Avenir Heavy e
+  Creato Display ExtraBold.
+- Texto de destaque: rosa #fb76b2 (a cor dela) ou branco, entra com Pop In.
+- Transição quase nunca: corte seco. Cor: filtros 4K na maioria.
 
 ## 3. Enquadramento e zoom
 

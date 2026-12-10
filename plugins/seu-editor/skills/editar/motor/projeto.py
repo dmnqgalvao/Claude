@@ -16,17 +16,35 @@ import time
 from . import estilos as E
 
 RITMOS = {
-    # domi: medido nas edições dela no CapCut. Sai pausa a partir de ~0,2 s e sobra um
-    # colchão de 0,05 a 0,1 s; ela não corta colado
-    "domi": {"pausa_max": 0.20, "folga": 0.08},
+    # domi: medido em 21 projetos dela (2.614 pausas). Pausa até 0,4 s fica inteira; a maior
+    # é encurtada deixando ar (0,14 s depois da fala + 0,09 s antes da próxima)
+    "domi": {"pausa_max": 0.40, "folga": 0.14},
     "seco": {"pausa_max": 0.14, "folga": 0.05},
     "calmo": {"pausa_max": 0.70, "folga": 0.16},
     "natural": {"pausa_max": 0.40, "folga": 0.10},
     "acelerado": {"pausa_max": 0.18, "folga": 0.06},
-    # selfie / takes de celular: ela tira até respiro de 0,1 s na vírgula (o corte some
-    # porque o plano não muda) e entra 30 ms antes da voz
-    "selfie": {"pausa_max": 0.07, "folga": 0.03},
+    # selfie: a mesma régua da domi (o corte justo de um vídeo de selfie foi exceção)
+    "selfie": {"pausa_max": 0.40, "folga": 0.14},
 }
+
+# régua fina medida nas edições dela (entrada, saída, ar que sobra, trecho mínimo)
+REGUA_DOMI = {
+    "antes": 0.08,          # entra 0,08 s antes da voz (p25 0,04 · p75 0,12)
+    "depois": 0.12,         # sai 0,12 s depois da voz no meio da frase
+    "depois_fim": 0.16,     # e 0,16 s no fim de frase
+    "piso_saida": 0.08,     # nunca menos de 0,08 s depois da última voz
+    "pausa_fim": 0.55,      # pausa em fim de frase fica até 0,55 s
+    "sobra_depois": 0.14,   # ar que fica quando encurta: 0,14 depois da fala
+    "sobra_antes": 0.09,    # + 0,09 antes da próxima
+    "sobra_longa": 0.35,    # pausa de mais de 1 s: sobram ~0,35 s no total
+    "trecho_min": 0.80,     # trecho menor que isso quase não existe nas edições dela
+}
+REGUAS = {"domi": REGUA_DOMI, "selfie": REGUA_DOMI}
+
+
+def regua(aj):
+    """A régua fina do ritmo, ou None pros ritmos antigos (seco, calmo, natural, acelerado)."""
+    return REGUAS.get((aj or {}).get("ritmo") or "domi") if (aj or {}).get("ritmo", "domi") in REGUAS else None
 
 
 EXT_VIDEO = (".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".mts")
@@ -246,6 +264,10 @@ def projeto_padrao(video, nome, marca=None):
 
 def normalizar(proj):
     """Completa campos que faltam (projetos de versões anteriores)."""
+    aj = proj.setdefault("ajustes", {})
+    # régua antiga do jeito domi (cortava pausa a partir de 0,2 s) e do selfie justo: vira a medida
+    if aj.get("ritmo") in ("domi", "selfie") and (aj.get("pausa_max"), aj.get("folga")) in ((0.2, 0.08), (0.07, 0.03)):
+        aj.update(RITMOS[aj["ritmo"]])
     leg = proj.setdefault("legenda", {})
     vis = dict(E.LEGENDA_PADRAO)
     vis.update(leg.get("visual") or {})

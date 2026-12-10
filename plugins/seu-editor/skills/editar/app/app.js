@@ -8,12 +8,12 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 const RITMOS = {
-  domi: { pausa_max: 0.20, folga: 0.08 },
+  domi: { pausa_max: 0.40, folga: 0.14 },
   seco: { pausa_max: 0.14, folga: 0.05 },
   calmo: { pausa_max: 0.70, folga: 0.16 },
   natural: { pausa_max: 0.40, folga: 0.10 },
   acelerado: { pausa_max: 0.18, folga: 0.06 },
-  selfie: { pausa_max: 0.07, folga: 0.03 },
+  selfie: { pausa_max: 0.40, folga: 0.14 },
 };
 const NOMES_TIPO = { cascata: "cascata", impacto: "palavra de impacto", imagem: "foto", video: "vídeo", desenho: "desenho", texto: "texto", efeito: "efeito", som: "efeito sonoro" };
 const NOMES_EFEITO = { zoom: "zoom rápido", escada: "escada de zoom", tremida: "tremida", flash: "flash", pb: "preto e branco" };

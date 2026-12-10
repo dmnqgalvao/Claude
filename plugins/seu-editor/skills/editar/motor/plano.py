@@ -63,6 +63,13 @@ def calcular_segmentos(proj):
     # pausa entre palavras pelo tempo do reconhecimento só a partir de 0,2 s; as menores
     # (respiro na vírgula) saem pela onda, que é mais precisa
     pausa_palavras = max(pausa_max, 0.20)
+    rg = P.regua(aj)
+
+    def pausa_que_fica(ant):
+        if rg and PONTUACAO_FINAL.search(ant["t"].strip()):
+            return max(pausa_palavras, rg["pausa_fim"])
+        return pausa_palavras
+
     for p in palavras:
         if p.get("cortada") and p["fim"] - p["ini"] < 0.1 and p.get("origem") != "voce":
             continue   # palavra fantasma do reconhecimento (40 ms): não vira corte no meio da frase
@@ -82,9 +89,14 @@ def calcular_segmentos(proj):
 
         pausa = p["ini"] - anterior["fim"]
         tem_corte = corte_ini is not None
-        if tem_corte or (cortar_pausas and pausa > pausa_palavras):
+        if tem_corte or (cortar_pausas and pausa > pausa_que_fica(anterior)):
             fim = anterior["fim"] + folga_depois(anterior)
             inicio = p["ini"] - folga
+            if rg and not tem_corte:
+                # ela encurta, nunca arranca a pausa inteira: sobra ar dos dois lados
+                longa = pausa > 1.0
+                fim = anterior["fim"] + (rg["sobra_longa"] * 0.6 if longa else rg["sobra_depois"])
+                inicio = p["ini"] - (rg["sobra_longa"] * 0.4 if longa else rg["sobra_antes"])
             if tem_corte:
                 fim = max(anterior["fim"], min(fim, corte_ini))
                 inicio = min(p["ini"], max(inicio, corte_fim))
@@ -129,6 +141,8 @@ def calcular_segmentos(proj):
     segs = apertar_emendas(segs, palavras, proj)
     if cortar_pausas:
         segs = pausas_pela_onda(segs, proj, pausa_max, folga)
+    if rg:
+        segs = _juntar_curtos(segs, palavras, rg["trecho_min"])
     segs = encaixar_arquivos(proj, segs)
     vel = max(0.5, min(2.0, float(aj.get("velocidade", 1.0))))
     saida = []
@@ -233,8 +247,13 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
         return segs
     db, passo, lim, fraco = e["db"], e["passo"], EN.limiar_voz(e), EN._fraco(e)
     minimo = max(0.08, pausa_max) + 2 * folga
+    rg = P.regua(proj.get("ajustes", {}))
+    vivas = [p for p in proj.get("palavras", []) if not p.get("cortada")]
     out = []
     for ini, fim in segs:
+        if rg:
+            out += _pausas_regua(ini, fim, proj, e, rg, pausa_max, vivas)
+            continue
         atual = ini
         i, i1 = int(ini / passo) + 1, int(fim / passo) - 1
         calado, picos = None, 0
@@ -264,6 +283,74 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
     return [s for s in out if s[1] - s[0] >= 0.12]
 
 
+def _juntar_curtos(segs, palavras, minimo, pausa_maxima=0.3):
+    """Pedaço menor que 0,8 s separado do vizinho só por uma pausa curta (sem nada cortado
+    no meio) volta a ficar junto: ela quase nunca deixa trecho tão curto."""
+    cortadas = [(p["ini"] + p["fim"]) / 2 for p in palavras if p.get("cortada")]
+    out = [list(s) for s in segs]
+    k = 0
+    while k + 1 < len(out):
+        a, b = out[k], out[k + 1]
+        gap = b[0] - a[1]
+        so_pausa = not any(a[1] - 0.02 <= c <= b[0] + 0.02 for c in cortadas)
+        if so_pausa and 0 <= gap <= pausa_maxima and min(a[1] - a[0], b[1] - b[0]) < minimo - 0.01:
+            out[k] = [a[0], b[1]]
+            del out[k + 1]
+            continue
+        k += 1
+    return out
+
+
+def _pausas_regua(ini, fim, proj, e, rg, pausa_max, vivas):
+    """Pausa medida na onda, com a régua dela: até 0,4 s (0,55 s em fim de frase) fica
+    inteira; maior é encurtada deixando 0,14 s depois da fala e 0,09 s antes da próxima
+    (pausa de mais de 1 s: ~0,35 s no total). Nenhum pedaço fica menor que 0,8 s: se
+    ficaria, aquela pausa não é cortada."""
+    from . import energia as EN
+    db, passo, lim, fraco = e["db"], e["passo"], EN.limiar_voz(e), EN._fraco(e)
+    cortes = []
+    i, i1 = int(ini / passo) + 1, int(fim / passo) - 1
+    calado, picos = None, 0
+    while i <= i1:
+        if db[i] < lim:
+            calado = i if calado is None else calado
+            picos = 0
+        elif calado is not None and picos < 3:
+            picos += 1
+        else:
+            if calado is not None:
+                fim_cal = i - picos
+                t0, t1 = calado * passo, fim_cal * passo
+                antes = next((p for p in reversed(vivas) if p["ini"] < t0 + 0.05), None)
+                fica = rg["pausa_fim"] if antes and PONTUACAO_FINAL.search(antes["t"].strip()) else pausa_max
+                if t1 - t0 > fica:
+                    longa = t1 - t0 > 1.0
+                    a0 = t0 + (rg["sobra_longa"] * 0.6 if longa else rg["sobra_depois"])
+                    b0 = t1 - (rg["sobra_longa"] * 0.4 if longa else rg["sobra_antes"])
+                    trecho = db[calado:fim_cal]
+                    quieto = sum(1 for v in trecho if v < fraco) >= 0.8 * len(trecho)
+                    ab = (a0, b0) if quieto and _sem_palavra_inteira(proj, a0, b0) else _silencio_cortavel(proj, a0, b0)
+                    if ab and ab[1] - ab[0] >= 0.06:
+                        cortes.append([ab[0], ab[1]])
+            calado, picos = None, 0
+        i += 1
+    # trecho mínimo: tira o corte que deixaria um pedaço curto demais
+    while cortes:
+        bordas = [ini] + [x for c in cortes for x in c] + [fim]
+        pedacos = [(bordas[2 * k + 1] - bordas[2 * k], k) for k in range(len(cortes) + 1)]
+        menor, k = min(pedacos)
+        if menor >= rg["trecho_min"]:
+            break
+        vizinhos = [c for c in (k - 1, k) if 0 <= c < len(cortes)]
+        cortes.pop(min(vizinhos, key=lambda c: cortes[c][1] - cortes[c][0]))
+    out, atual = [], ini
+    for a, b in cortes:
+        out.append([round(atual, 3), round(a, 3)])
+        atual = b
+    out.append([round(atual, 3), round(fim, 3)])
+    return [s for s in out if s[1] - s[0] >= 0.12]
+
+
 def apertar_emendas(segs, palavras, proj):
     """Acerta cada trecho pela onda do áudio, não pelo tempo que o reconhecimento deu pras
     palavras (ele costuma marcar o fim cedo e a última letra cai fora):
@@ -280,6 +367,8 @@ def apertar_emendas(segs, palavras, proj):
         return segs
     from . import movimento as MV
     mv = MV.carregar(proj)
+    rg = P.regua(proj.get("ajustes", {}))
+    antes_voz = rg["antes"] if rg else 0.05
     todas = sorted(palavras, key=lambda p: p["ini"])
     vivas = [p for p in todas if not p.get("cortada")]
     out = []
@@ -296,7 +385,7 @@ def apertar_emendas(segs, palavras, proj):
         # take desde o 0,0 s, e o barulho da mão apertando pra gravar não é voz
         on = EN.inicio_da_voz(e, ini, prim["fim"])
         if on is not None:
-            ini = max(ini, min(on - 0.03, prim["fim"] - 0.08))
+            ini = max(ini, min(on - antes_voz, prim["fim"] - 0.08))
         else:
             v_ini = EN.voz(e, ini, prim["fim"], acima=8)
             if v_ini:
@@ -318,8 +407,16 @@ def apertar_emendas(segs, palavras, proj):
             normal = (ult["fim"] - ult["ini"]) <= 0.11 * letras + 0.3
             piso_fim = ult["fim"] - 0.03 if normal else ult["ini"] + 0.1
             fv = EN.fim_da_voz_forte(e, ult["ini"], fim)
-            if fv is not None:
-                # 50 ms depois da voz: mais que isso pega a mão indo parar a gravação
+            if fv is not None and rg:
+                # 0,12 s depois da voz (0,16 no fim de frase), nunca menos de 0,08 s, sem
+                # entrar na próxima fala nem em voz de outra tomada
+                dep = rg["depois_fim"] if PONTUACAO_FINAL.search(ult["t"].strip()) else rg["depois"]
+                alvo = min(fv + dep, fim + 0.2, prox["ini"] - rg["antes"] if prox else fv + dep)
+                outra = EN.inicio_da_voz(e, fv + 0.03, alvo + 0.01)
+                if outra is not None:
+                    alvo = min(alvo, outra - 0.02)
+                fim = max(alvo, fv + min(rg["piso_saida"], max(0.02, alvo - fv)))
+            elif fv is not None:
                 fim = min(fim, max(fv + 0.05, min(piso_fim, fv + 0.12)))
             else:
                 v_fim = EN.voz(e, ult["ini"], fim, acima=10)
@@ -335,7 +432,7 @@ def apertar_emendas(segs, palavras, proj):
             fim_voz = fv if fv is not None else ult["fim"]
             m = MV.primeira_mexida(mv, fim_voz - 0.03, fim + 0.05, ref)
             if m is not None:
-                fim = max(fim_voz + 0.02, min(fim, m - 0.03))
+                fim = max(fim_voz + (rg["piso_saida"] if rg else 0.02), min(fim, m - 0.03))
         if fim - ini >= 0.25:
             out.append([round(ini, 3), round(fim, 3)])
     return out

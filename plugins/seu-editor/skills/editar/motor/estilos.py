@@ -242,9 +242,10 @@ def max_letras(visual, largura_util=900):
 # Legenda "jeito Domi" (publi, anúncio, documentário, vlog de série): pequena, branca, sem
 # caixa nem contorno, sombra leve, no centro na altura do peito, 1 a 4 palavras; a palavra-
 # chave substitui a legenda em outra fonte, 2x maior
-LEGENDA_DOMI = {"tamanho": 46, "contorno": False, "sombra": True, "fundo": "nenhum", "cor": "#FFFFFF",
-                "minusculas": False, "caixa_alta": False, "palavras": 3, "max_caracteres": 22,
-                "animacao": "fade", "modo_destaque": "substitui", "escala_destaque": 2.0, "formato": "corrida"}
+# medido em 68 projetos: Alte Haas Grotesk, branco #F7F7F7, ~3 palavras, entra subindo (Slide Up)
+LEGENDA_DOMI = {"tamanho": 46, "contorno": False, "sombra": True, "fundo": "nenhum", "cor": "#F7F7F7",
+                "fonte": "altehaas", "minusculas": False, "caixa_alta": False, "palavras": 3, "max_caracteres": 22,
+                "animacao": "sobe", "modo_destaque": "substitui", "escala_destaque": 2.0, "formato": "corrida"}
 
 # Receita por tipo de vídeo (medida nas edições dela). legenda: domi | pontual | nenhuma
 #   pontual = sem legenda corrida; o Claude escreve só gancho, palavra de impacto, itens,
