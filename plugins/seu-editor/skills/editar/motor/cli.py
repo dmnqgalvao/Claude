@@ -3,6 +3,7 @@
 Uso: python -m motor.cli <comando> ...   (rodar de dentro da pasta da skill)
 
 Comandos:
+  tomadas PROJETO [GRUPO TOMADA]           frases gravadas mais de uma vez; troca a tomada que fica
   novo VIDEO [VIDEO...] [--nome N] [--narracao AUDIO] [--ordem dada|nome|data] [--todos]
                                             cria o projeto: um ou vários arquivos, pasta ou link
   arquivos PROJETO                          lista os arquivos do projeto na linha do tempo
@@ -776,6 +777,27 @@ def cmd_emendas(a):
     print(f"{len(segs)} trechos; cada par é o começo (ini) e o fim (fim) de um trecho", file=sys.stderr)
 
 
+def cmd_tomadas(a):
+    """Lista as frases gravadas mais de uma vez; com GRUPO e TOMADA, troca a que fica."""
+    from . import tomadas as TM
+    proj = P.carregar(a.projeto)
+    gs = TM.grupos(proj["palavras"])
+    if a.grupo is not None:
+        g = next((x for x in gs if x["id"] == a.grupo or x["id"] == "t" + a.grupo), None)
+        if not g or not (0 <= a.tomada < len(g["tomadas"])):
+            sys.exit("grupo ou tomada não existe: rode ed tomadas PROJETO pra ver a lista")
+        n = TM.escolher(proj["palavras"], g, a.tomada)
+        P.salvar(a.projeto, proj)
+        print(f"tomada {a.tomada} no vídeo ({n} palavras mudaram)")
+        return
+    if not gs:
+        print("nenhuma frase gravada mais de uma vez")
+    for g in gs:
+        print(f"grupo {g['id']}:")
+        for k, t in enumerate(g["tomadas"]):
+            print(f"  {k} {'*' if t['no_video'] else ' '} [{t['i_ini']}-{t['i_fim']}] {t['texto']}")
+
+
 def cmd_conferir(a):
     """Reescuta o que vai pro vídeo e acha fala escondida (repetição, tentativa que o
     reconhecimento juntou). Com --corrigir, corta esses pedaços na linha do tempo."""
@@ -1040,6 +1062,8 @@ def main(argv=None):
     s = sub.add_parser("rosto"); s.add_argument("projeto"); s.add_argument("--refazer", action="store_true")
     s.add_argument("--trechos", action="store_true", help="mede o rosto em cada trecho do vídeo editado")
     s.set_defaults(f=cmd_rosto)
+    s = sub.add_parser("tomadas"); s.add_argument("projeto"); s.add_argument("grupo", nargs="?")
+    s.add_argument("tomada", nargs="?", type=int); s.set_defaults(f=cmd_tomadas)
     s = sub.add_parser("regravacoes"); s.add_argument("projeto")
     s.add_argument("--refazer", action="store_true"); s.add_argument("--desfazer", action="store_true")
     s.set_defaults(f=cmd_regravacoes)

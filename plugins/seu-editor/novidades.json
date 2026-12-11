@@ -1,5 +1,12 @@
 [
   {
+    "versao": "0.25.0",
+    "itens": [
+      "cartão de tomadas na aba cortes: quando você grava a mesma frase várias vezes, aparecem todas as versões juntas, você ouve cada uma no ▶ e clica em usar esta pra trocar a que vai pro vídeo",
+      "a versão que está no vídeo fica marcada em rosa e a troca entra no desfazer como qualquer outro corte"
+    ]
+  },
+  {
     "versao": "0.24.1",
     "itens": [
       "corte conferido contra 28 edições reais da Domi",

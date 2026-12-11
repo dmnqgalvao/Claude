@@ -211,6 +211,12 @@ pedido um tempo final:
    um detalhe técnico, um desvio do assunto) até ficar entre 60 e 90 s. Pergunte o tempo
    alvo se a pessoa não disse e sugira quais blocos sairiam, do menos importante pro mais.
 
+**Tomadas.** Quando ela grava a mesma frase várias vezes, o detector deixa a última. Na aba
+cortes aparece o cartão "tomadas" com cada versão: ela ouve no ▶ e clica em "usar esta" pra
+trocar. Pelo terminal: `ed tomadas "$PRJ"` lista os grupos (o `*` marca a que está no vídeo) e
+`ed tomadas "$PRJ" t33 0` troca. Na entrega, cite o cartão quando houver tomadas parecidas
+em que a de antes pode ser melhor.
+
 **Destaques da legenda.** Uma ou duas palavras a cada duas ou três linhas: números, a
 promessa, o nome do produto. `ed destacar "$PRJ" 10 19-20`
 

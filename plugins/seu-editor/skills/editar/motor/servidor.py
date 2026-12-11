@@ -171,7 +171,14 @@ class Estudio(BaseHTTPRequestHandler):
     def do_POST(self):
         rota = urlparse(self.path).path
         if rota == "/api/plano":
-            return self._json(PL.montar_plano(P.normalizar(self._corpo())))
+            from . import tomadas as TM
+            proj = P.normalizar(self._corpo())
+            plano = PL.montar_plano(proj)
+            try:
+                plano["tomadas"] = TM.grupos(proj.get("palavras", []))
+            except Exception:
+                plano["tomadas"] = []
+            return self._json(plano)
         if rota == "/api/confirmar":
             corpo = self._corpo()
             P.escrever_estado(self.pasta, confirmado=time.time(), recado=(corpo.get("recado") or "").strip() or None,

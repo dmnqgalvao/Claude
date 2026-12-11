@@ -106,8 +106,53 @@ async function atualizarPlano() {
   desenharResumo();
   desenharTrilhas();
   desenharOnda();
+  desenharTomadas();
   if (S.sel) desenharEditorCamada(false);
 }
+
+/* ============================================================ tomadas: versões da mesma frase */
+function desenharTomadas() {
+  const el = $("#tomadas"), gs = S.plano?.tomadas || [];
+  el.hidden = !gs.length;
+  if (!gs.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="cabeca-cartao"><p class="rotulo">tomadas</p><span class="mini">frases que você gravou mais de uma vez. a rosa é a que está no vídeo. ouça as outras e clique em usar esta pra trocar.</span></div>` +
+    gs.map(g => `<div class="grupo">` + g.tomadas.map((t, k) => [t, k]).sort((a, b) => a[0].ini - b[0].ini).map(([t, k]) =>
+      `<div class="tomada${t.no_video ? " no-video" : ""}">
+        <button class="btn borda ouvir" data-ouvir="${g.id}:${k}" title="ouvir">▶</button>
+        <span class="texto">${esc(t.texto)}</span><span class="quando">${fmtCurto(t.ini)}</span>
+        ${t.no_video ? `<span class="selo">no vídeo</span>` : `<button class="btn borda pequeno" data-usar="${g.id}:${k}">usar esta</button>`}
+      </div>`).join("") + `</div>`).join("");
+}
+function tomadaDe(chave) {
+  const [id, k] = chave.split(":");
+  const g = (S.plano?.tomadas || []).find(g => g.id === id);
+  return g ? { g, t: g.tomadas[+k] } : null;
+}
+function ouvirTomada({ t }) {
+  S.trecho = { fim: t.fim + 0.15, volta: video.currentTime };
+  video.currentTime = Math.max(0, t.ini - 0.1);
+  video.play();
+}
+function usarTomada({ g, t: alvo }) {
+  const atual = g.tomadas.find(t => t.no_video);
+  if (!atual || atual === alvo) return;
+  const porI = new Map(S.proj.palavras.map(p => [p.i, p]));
+  for (let i = atual.i_ini; i <= atual.i_fim; i++) {
+    const p = porI.get(i);
+    if (p && !p.cortada) Object.assign(p, { cortada: true, motivo: "tomada", origem: "voce" });
+  }
+  for (let i = alvo.i_ini; i <= alvo.i_fim; i++) {
+    const p = porI.get(i);
+    if (p && p.cortada && ["regravação", "tomada"].includes(p.motivo)) { p.cortada = false; p.origem = "voce"; delete p.motivo; delete p.regra; }
+  }
+  aviso("troquei a tomada. dá play pra ouvir como ficou");
+  mudou({ transcricao: true });
+}
+$("#tomadas").onclick = e => {
+  const b = e.target.closest("[data-ouvir], [data-usar]"); if (!b) return;
+  const tm = tomadaDe(b.dataset.ouvir || b.dataset.usar); if (!tm) return;
+  b.dataset.ouvir ? ouvirTomada(tm) : usarTomada(tm);
+};
 
 async function recarregar() {
   const r = await api("GET", "/api/projeto");
@@ -179,7 +224,9 @@ function irParaSaida(out) { video.currentTime = paraOriginal(out); }
 function laco() {
   const segs = S.plano?.segmentos || [];
   const t = video.currentTime;
-  if (!video.paused && segs.length && !segDe(t)) {
+  if (S.trecho) {
+    if (t >= S.trecho.fim) { video.pause(); video.currentTime = S.trecho.volta; S.trecho = null; }
+  } else if (!video.paused && segs.length && !segDe(t)) {
     const prox = segs.find(s => s.ini > t - 0.001);
     if (prox) video.currentTime = prox.ini; else { video.pause(); video.currentTime = segs[0].ini; }
   }
@@ -196,7 +243,7 @@ function laco() {
 }
 
 video.addEventListener("play", () => { $("#celular").classList.add("tocando"); $("#btn-play").textContent = "❚❚"; });
-video.addEventListener("pause", () => { $("#celular").classList.remove("tocando"); $("#btn-play").textContent = "▶"; });
+video.addEventListener("pause", () => { S.trecho = null; $("#celular").classList.remove("tocando"); $("#btn-play").textContent = "▶"; });
 $("#btn-play").onclick = alternar;
 $("#play-grande").onclick = tocar;
 $("#celular").addEventListener("click", e => { if (e.target.id !== "play-grande" && !e.target.closest("[data-id]")) alternar(); });
