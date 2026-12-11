@@ -1,5 +1,13 @@
 [
   {
+    "versao": "0.26.0",
+    "itens": [
+      "linha do tempo nova na aba cortes, no jeito do CapCut: cada bloco é um pedaço do vídeo final, você clica pra escolher, puxa as pontas rosa pra aumentar ou diminuir, Delete apaga e Ctrl+B divide onde está a agulha",
+      "dá pra esticar um bloco por cima de um trecho que tinha saído, e ele volta pro vídeo com as palavras",
+      "zoom com Ctrl + roda do mouse, pinça no trackpad ou os botões − e +, e a régua mostra o tempo do vídeo final"
+    ]
+  },
+  {
     "versao": "0.25.0",
     "itens": [
       "cartão de tomadas na aba cortes: quando você grava a mesma frase várias vezes, aparecem todas as versões juntas, você ouve cada uma no ▶ e clica em usar esta pra trocar a que vai pro vídeo",

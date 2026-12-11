@@ -1027,93 +1027,251 @@ function refazer() { if (H.pos < H.pilha.length - 1) { aplicarHistorico(H.pos + 
 $("#btn-desfazer").onclick = desfazer;
 $("#btn-refazer").onclick = refazer;
 
-/* ============================================================ linha do tempo com a onda do áudio */
-let ONDA = null, selOnda = null;
+/* ============================================================ linha do tempo, no jeito do CapCut
+   cada bloco é um pedaço do vídeo final, em ordem e sem os buracos. clique escolhe o bloco
+   e leva a agulha até ali; puxar a ponta aumenta ou diminui o bloco; Delete apaga; Ctrl+B
+   divide na agulha. tudo vira cortes_tempo (o que sai) e manter_tempo (o que você esticou). */
+let ONDA = null;
+const LT = { pxs: null, sel: null, arrasto: null, PAD: 14, REGUA: 22, ALT: 120 };
 async function carregarOnda() { ONDA = (await api("GET", "/api/onda")).dados; desenharOnda(); }
-function larguraOnda() {
-  const dur = S.proj?.info?.duracao || 1;
-  return Math.max($("#onda-rolagem").clientWidth, Math.round(dur * 36));
+
+function blocosLt() {
+  const segs = S.plano?.segmentos || [], div = (S.proj.divisoes || []).slice().sort((a, b) => a - b), out = [];
+  segs.forEach((s, k) => {
+    const v = s.vel || 1;
+    let ini = s.ini;
+    for (const d of div) if (d > ini + 0.05 && d < s.fim - 0.05) { out.push({ ini, fim: d, out: s.out + (ini - s.ini) / v, vel: v, seg: k }); ini = d; }
+    out.push({ ini, fim: s.fim, out: s.out + (ini - s.ini) / v, vel: v, seg: k });
+  });
+  return out;
 }
+function pxsLt() {
+  const larg = $("#onda-rolagem").clientWidth - LT.PAD * 2, dur = S.plano?.duracao_saida || 1;
+  if (!LT.pxs) LT.pxs = Math.max(14, Math.min(120, larg / dur));
+  return LT.pxs;
+}
+function xLt(out) { return LT.PAD + out * pxsLt(); }
+function larguraLt() { return Math.max($("#onda-rolagem").clientWidth, xLt(S.plano?.duracao_saida || 0) + LT.PAD + 40); }
+
 function desenharOnda() {
-  const cv = $("#onda"); if (!cv || !S.plano || !ONDA || !$("#onda-rolagem").clientWidth) return;
-  const dur = S.proj.info.duracao || 1, w = larguraOnda(), hTotal = 110, topo = 22, dpr = devicePixelRatio || 1;
-  cv.width = w * dpr; cv.height = hTotal * dpr; cv.style.width = w + "px"; cv.style.height = hTotal + "px";
-  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, hTotal);
-  // régua: tracinho a cada segundo da gravação, maior a cada 5 (o tempo do vídeo editado fica na agulha)
-  g.fillStyle = "#b5b5b5";
-  for (let t = 0; t <= dur; t += 1) {
-    const x = t / dur * w, grande = t % 5 === 0;
-    g.fillRect(x, topo - (grande ? 8 : 4), 1, grande ? 8 : 4);
+  const cv = $("#onda"), rol = $("#onda-rolagem");
+  if (!cv || !S.plano || !rol.clientWidth) return;
+  $("#onda-espaco").style.width = larguraLt() + "px";
+  const w = rol.clientWidth, H = LT.ALT, dpr = devicePixelRatio || 1, sx = rol.scrollLeft;
+  cv.width = w * dpr; cv.height = H * dpr; cv.style.width = w + "px"; cv.style.height = H + "px";
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, H);
+  g.translate(-sx, 0);
+  const pxs = pxsLt(), dur = S.plano.duracao_saida || 0;
+  // régua no tempo do vídeo final
+  const passo = [1, 2, 5, 10, 15, 30, 60].find(p => p * pxs >= 56) || 60, miudo = passo / 5;
+  g.fillStyle = "#b5b5b5"; g.font = "600 10px system-ui, sans-serif"; g.textBaseline = "top";
+  for (let n = Math.max(0, Math.floor((sx - LT.PAD) / pxs / miudo)); n * miudo <= dur + miudo && xLt(n * miudo) < sx + w; n++) {
+    const t = n * miudo, x = xLt(t), grande = n % 5 === 0;
+    g.fillRect(x, grande ? 14 : 18, 1, grande ? 8 : 4);
+    if (grande) { g.fillStyle = "#8a8a8a"; g.fillText(fmtCurto(t), x + 3, 2); g.fillStyle = "#b5b5b5"; }
   }
-  g.translate(0, topo);
-  const h = hTotal - topo;
-  const ps = ONDA.picos, porS = ONDA.por_segundo;
-  const px = t => t / dur * w;
-  for (const c of S.proj.cortes_tempo || []) {
-    const x0 = px(c.ini), x1 = px(c.fim);
-    g.fillStyle = "#ffd0e3"; g.fillRect(x0, 0, x1 - x0, h);
-    g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, h); g.clip();
-    g.strokeStyle = "#fb76b2"; g.lineWidth = 1.5;
-    for (let x = x0 - h; x < x1; x += 7) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
+  // blocos
+  const top = LT.REGUA + 6, h = H - top - 10, blocos = previaArrasto(blocosLt());
+  if (LT.sel && !LT.arrasto) { LT.sel = blocoEscolhido(blocos); botoesLt(); }
+  const ps = ONDA?.picos, porS = ONDA?.por_segundo || 1;
+  for (const b of blocos) {
+    const x0 = xLt(b.out), x1 = xLt(b.out + (b.fim - b.ini) / b.vel);
+    if (x1 < sx - 4 || x0 > sx + w + 4) continue;
+    const larg = Math.max(1, x1 - x0 - 2), sel = LT.sel && Math.abs(LT.sel.ini - b.ini) < 0.002;
+    g.save(); g.beginPath(); g.roundRect(x0 + 1, top, larg, h, 6); g.fillStyle = sel ? "#2b2b2b" : "#444"; g.fill(); g.clip();
+    if (ps) {
+      g.fillStyle = sel ? "#fb76b2" : "#f3a9ca";
+      for (let x = Math.max(x0, sx - 2); x < Math.min(x1, sx + w + 2); x += 3) {
+        const t = b.ini + (x - x0) / pxs * b.vel, t2 = t + 3 / pxs * b.vel;
+        let pico = 0; for (let i = Math.floor(t * porS); i < Math.ceil(t2 * porS) && i < ps.length; i++) pico = Math.max(pico, ps[i]);
+        const alt = Math.max(1.5, Math.min(1, pico * 1.6) * (h - 18));
+        g.fillRect(x, top + 8 + (h - 8 - alt) / 2, 2, alt);
+      }
+    }
+    if (larg > 44) { g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 10px system-ui, sans-serif"; g.fillText(seg((b.fim - b.ini) / b.vel), x0 + (sel ? 14 : 6), top + 3); }
     g.restore();
+    if (sel) {
+      g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.roundRect(x0 + 1, top, larg, h, 6); g.stroke();
+      for (const [hx, lado] of [[x0 + 1, 1], [x0 + 1 + larg, -1]]) {
+        g.fillStyle = "#fb76b2"; g.beginPath(); g.roundRect(lado > 0 ? hx : hx - 9, top, 9, h, lado > 0 ? [6, 0, 0, 6] : [0, 6, 6, 0]); g.fill();
+        g.fillStyle = "#fff"; g.fillRect(hx + (lado > 0 ? 4 : -5), top + h / 2 - 8, 1.5, 16);
+      }
+    }
   }
-  const barra = Math.max(1.5, w / (dur * 18));
-  for (let x = 0; x < w; x += barra + 1) {
-    const t = x / w * dur;
-    const i0 = Math.floor(t * porS), i1 = Math.max(i0 + 1, Math.floor((x + barra) / w * dur * porS));
-    let pico = 0; for (let i = i0; i < i1 && i < ps.length; i++) pico = Math.max(pico, ps[i]);
-    const alt = Math.max(2, Math.min(1, pico * 1.6) * (h - 16));
-    g.fillStyle = segDe(t) ? "#2b2b2b" : "#cfcfcf";
-    g.fillRect(x, (h - alt) / 2, barra, alt);
-  }
-  if (selOnda) { g.fillStyle = "rgba(251,118,178,.35)"; g.fillRect(px(Math.min(selOnda.a, selOnda.b)), 0, Math.abs(px(selOnda.b) - px(selOnda.a)), h); }
   moverAgulha();
 }
+/* o bloco escolhido continua escolhido depois do replanejamento, mesmo que as pontas mexam um pouco */
+function blocoEscolhido(blocos) {
+  let melhor = null, mais = 0.01;
+  for (const b of blocos) { const s = Math.min(b.fim, LT.sel.fim) - Math.max(b.ini, LT.sel.ini); if (s > mais) { mais = s; melhor = b; } }
+  return melhor;
+}
+function previaArrasto(blocos) {
+  const a = LT.arrasto; if (!a || a.tipo !== "ponta") return blocos;
+  const k = blocos.findIndex(b => Math.abs(b.ini - a.bloco.ini) < 0.002); if (k < 0) return blocos;
+  const novo = blocos.map(b => ({ ...b }));
+  if (a.lado === "ini") novo[k].ini = a.valor; else novo[k].fim = a.valor;
+  let out = k ? novo[k - 1].out + (novo[k - 1].fim - novo[k - 1].ini) / novo[k - 1].vel : novo[0].out;
+  for (let i = k; i < novo.length; i++) { novo[i].out = out; out += (novo[i].fim - novo[i].ini) / novo[i].vel; }
+  return novo;
+}
+
 /* agulha: segue o vídeo, rola junto quando toca e dá pra arrastar */
 function moverAgulha() {
-  const ag = $("#agulha"), rol = $("#onda-rolagem"); if (!ag || !S.proj) return;
-  const dur = S.proj.info.duracao || 1, w = larguraOnda(), x = video.currentTime / dur * w;
+  const ag = $("#agulha"), rol = $("#onda-rolagem"); if (!ag || !S.plano) return;
+  const sai = paraSaida(video.currentTime), x = xLt(sai);
   ag.style.left = x + "px";
-  const cab = $("#cabeca-agulha"), sai = paraSaida(video.currentTime);
-  const txt = `${Math.floor(sai / 60)}:${(sai % 60).toFixed(1).padStart(4, "0").replace(".", ",")}`;
+  const cab = $("#cabeca-agulha"), txt = `${Math.floor(sai / 60)}:${(sai % 60).toFixed(1).padStart(4, "0").replace(".", ",")}`;
   if (cab.textContent !== txt) cab.textContent = txt;
-  if (!video.paused && !agulhaPresa && (x < rol.scrollLeft + 20 || x > rol.scrollLeft + rol.clientWidth - 40))
+  if (!video.paused && !LT.arrasto && (x < rol.scrollLeft + 20 || x > rol.scrollLeft + rol.clientWidth - 40))
     rol.scrollLeft = Math.max(0, x - rol.clientWidth * .25);
+  const bt = $("#lt-tempo"); if (bt) bt.textContent = `${fmtCurto(sai)} / ${fmtCurto(S.plano.duracao_saida || 0)}`;
 }
-let agulhaPresa = false;
-(function arrastarAgulha() {
-  const cab = $("#cabeca-agulha"); if (!cab) return;
-  cab.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); agulhaPresa = true; cab.setPointerCapture(e.pointerId); video.pause(); });
-  cab.addEventListener("pointermove", e => { if (agulhaPresa) { video.currentTime = tempoOnda(e); moverAgulha(); } });
-  const solta = () => { agulhaPresa = false; };
-  cab.addEventListener("pointerup", solta); cab.addEventListener("pointercancel", solta);
-})();
-function tempoOnda(e) {
-  const r = $("#onda").getBoundingClientRect();
-  return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (S.proj.info.duracao || 1);
+function outDoPonteiro(e) {
+  const rol = $("#onda-rolagem"), r = rol.getBoundingClientRect();
+  return Math.max(0, Math.min(S.plano?.duracao_saida || 0, (e.clientX - r.left + rol.scrollLeft - LT.PAD) / pxsLt()));
 }
-$("#onda").addEventListener("pointerdown", e => { selOnda = { a: tempoOnda(e), b: tempoOnda(e) }; $("#onda").setPointerCapture(e.pointerId); });
-$("#onda").addEventListener("pointermove", e => { if (selOnda) { selOnda.b = tempoOnda(e); desenharOnda(); } });
-$("#onda").addEventListener("pointerup", () => {
-  if (!selOnda) return;
-  const a = Math.min(selOnda.a, selOnda.b), b = Math.max(selOnda.a, selOnda.b);
-  selOnda = null;
-  const lista = S.proj.cortes_tempo ||= [];
-  if (b - a < 0.08) {
-    const k = lista.findIndex(c => a >= c.ini && a <= c.fim);
-    if (k >= 0) {
-      const c = lista.splice(k, 1)[0];
-      for (const p of S.proj.palavras) if (p.motivo === "linha do tempo" && p.ini >= c.ini - .01 && p.fim <= c.fim + .01) { p.cortada = false; delete p.motivo; }
-      aviso("esse trecho voltou pro vídeo"); mudou({ transcricao: true }); return;
-    }
-    video.currentTime = a; desenharOnda(); return;
-  }
-  lista.push({ ini: Math.round(a * 1000) / 1000, fim: Math.round(b * 1000) / 1000 });
+function irParaSaidaLt(out) { video.currentTime = paraOriginal(Math.min(out, (S.plano?.duracao_saida || 0) - 0.01)); moverAgulha(); }
+
+/* cortar e esticar, sempre no tempo da gravação original */
+function juntarIntervalos(lista) {
   lista.sort((x, y) => x.ini - y.ini);
-  for (let i = lista.length - 1; i > 0; i--) if (lista[i].ini <= lista[i - 1].fim) { lista[i - 1].fim = Math.max(lista[i - 1].fim, lista[i].fim); lista.splice(i, 1); }
-  for (const p of S.proj.palavras) { const m = (p.ini + p.fim) / 2; if (m >= a && m <= b && !p.cortada) { p.cortada = true; p.motivo = "linha do tempo"; p.origem = "voce"; } }
-  aviso(`${seg(b - a)} cortados. se cortou demais, tem o desfazer`);
-  mudou({ transcricao: true });
+  for (let i = lista.length - 1; i > 0; i--) if (lista[i].ini <= lista[i - 1].fim + 0.001) { lista[i - 1].fim = Math.max(lista[i - 1].fim, lista[i].fim); lista.splice(i, 1); }
+  return lista;
+}
+function tirarIntervalo(lista, a, b) {
+  const out = [];
+  for (const c of lista || []) {
+    if (c.fim <= a || c.ini >= b) { out.push(c); continue; }
+    if (c.ini < a) out.push({ ini: c.ini, fim: a });
+    if (c.fim > b) out.push({ ini: b, fim: c.fim });
+  }
+  return out;
+}
+const r3 = v => Math.round(v * 1000) / 1000;
+function cortarTrecho(a, b) {
+  a = r3(a); b = r3(b); if (b - a < 0.02) return;
+  S.proj.manter_tempo = tirarIntervalo(S.proj.manter_tempo, a, b);
+  S.proj.cortes_tempo = juntarIntervalos([...(S.proj.cortes_tempo || []), { ini: a, fim: b }]);
+  for (const p of S.proj.palavras) { const m = (p.ini + p.fim) / 2; if (m >= a && m <= b && !p.cortada) Object.assign(p, { cortada: true, motivo: "linha do tempo", origem: "voce" }); }
+}
+function manterTrecho(a, b) {
+  a = r3(a); b = r3(b); if (b - a < 0.02) return;
+  S.proj.cortes_tempo = tirarIntervalo(S.proj.cortes_tempo, a, b);
+  S.proj.manter_tempo = juntarIntervalos([...(S.proj.manter_tempo || []), { ini: a, fim: b }]);
+  for (const p of S.proj.palavras) { const m = (p.ini + p.fim) / 2; if (m >= a && m <= b && p.cortada) { p.cortada = false; p.origem = "voce"; delete p.motivo; delete p.regra; } }
+}
+function apagarBloco() {
+  const b = LT.sel; if (!b) return;
+  cortarTrecho(b.ini, b.fim); LT.sel = null; botoesLt();
+  aviso(`${seg(b.fim - b.ini)} apagados. o resto do vídeo encostou`); mudou({ transcricao: true });
+}
+function dividirNaAgulha() {
+  const t = video.currentTime;
+  if (!segDe(t)) return aviso("ponha a agulha em cima de um bloco pra dividir");
+  const d = r3(t);
+  S.proj.divisoes = [...(S.proj.divisoes || []).filter(x => Math.abs(x - d) > 0.05), d];
+  LT.sel = blocosLt().find(b => Math.abs(b.ini - d) < 0.002) || null;
+  botoesLt(); aviso("dividido. o bloco da direita ficou escolhido"); mudou();
+}
+function botoesLt() { const a = $("#lt-apagar"); if (a) a.disabled = !LT.sel; }
+
+/* ponteiro: pontas, blocos e régua */
+function acharNoPonteiro(e) {
+  const out = outDoPonteiro(e), rol = $("#onda-rolagem"), r = rol.getBoundingClientRect();
+  const x = e.clientX - r.left + rol.scrollLeft, y = e.clientY - r.top;
+  if (y < LT.REGUA + 4) return { tipo: "regua", out };
+  for (const b of blocosLt()) {
+    const x0 = xLt(b.out), x1 = xLt(b.out + (b.fim - b.ini) / b.vel);
+    if (x < x0 || x > x1) continue;
+    // a ponta é a beirada de dentro do próprio bloco; bloco curto deixa o meio livre pro clique
+    const zona = Math.min(LT.sel && Math.abs(LT.sel.ini - b.ini) < 0.002 ? 10 : 7, (x1 - x0) * 0.3);
+    if (x - x0 <= zona) return { tipo: "ponta", lado: "ini", bloco: b };
+    if (x1 - x <= zona) return { tipo: "ponta", lado: "fim", bloco: b };
+    return { tipo: "bloco", bloco: b, out };
+  }
+  return { tipo: "vazio", out };
+}
+function limitesPonta(b, lado) {
+  const bs = blocosLt(), k = bs.findIndex(x => Math.abs(x.ini - b.ini) < 0.002);
+  const dur = S.proj.info?.duracao || b.fim + 60;
+  if (lado === "ini") return [k > 0 ? bs[k - 1].fim : 0, b.fim - 0.1];
+  return [b.ini + 0.1, k < bs.length - 1 ? bs[k + 1].ini : dur];
+}
+(function ponteiroLt() {
+  const rol = $("#onda-rolagem"); if (!rol) return;
+  rol.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const alvo = e.target.closest("#cabeca-agulha") ? { tipo: "regua", out: outDoPonteiro(e) } : acharNoPonteiro(e);
+    rol.setPointerCapture(e.pointerId);
+    if (alvo.tipo === "ponta") {
+      video.pause();
+      LT.sel = alvo.bloco; botoesLt();
+      LT.arrasto = { ...alvo, x0: e.clientX, valor: alvo.bloco[alvo.lado], lim: limitesPonta(alvo.bloco, alvo.lado) };
+    } else if (alvo.tipo === "bloco") {
+      LT.sel = alvo.bloco; botoesLt();
+      LT.arrasto = { tipo: "agulha" }; irParaSaidaLt(alvo.out);
+    } else {
+      if (alvo.tipo === "vazio") { LT.sel = null; botoesLt(); }
+      LT.arrasto = { tipo: "agulha" }; video.pause(); irParaSaidaLt(alvo.out);
+    }
+    desenharOnda(); e.preventDefault();
+  });
+  rol.addEventListener("pointermove", e => {
+    const a = LT.arrasto;
+    if (!a) {
+      const h = acharNoPonteiro(e);
+      rol.style.cursor = h.tipo === "ponta" ? "ew-resize" : h.tipo === "bloco" ? "pointer" : "text";
+      return;
+    }
+    if (a.tipo === "agulha") { irParaSaidaLt(outDoPonteiro(e)); return; }
+    const dt = (e.clientX - a.x0) / pxsLt() * a.bloco.vel;
+    a.valor = Math.max(a.lim[0], Math.min(a.lim[1], a.bloco[a.lado] + dt));
+    $("#lt-tempo").textContent = `${a.valor > a.bloco[a.lado] === (a.lado === "fim") ? "+" : "−"}${seg(Math.abs(a.valor - a.bloco[a.lado]))}`;
+    desenharOnda();
+  });
+  const solta = () => {
+    const a = LT.arrasto; LT.arrasto = null; if (!a) return;
+    if (a.tipo !== "ponta") return;
+    const b = a.bloco, v = a.valor;
+    if (Math.abs(v - b[a.lado]) < 0.02) { desenharOnda(); return; }
+    if (a.lado === "ini") (v > b.ini ? cortarTrecho(b.ini, v) : manterTrecho(v, b.ini));
+    else (v < b.fim ? cortarTrecho(v, b.fim) : manterTrecho(b.fim, v));
+    LT.sel = { ...b, [a.lado]: v };
+    aviso(v > b[a.lado] === (a.lado === "fim") ? "esticado. o trecho que estava fora voltou" : "encurtado");
+    mudou({ transcricao: true });
+  };
+  rol.addEventListener("pointerup", solta); rol.addEventListener("pointercancel", solta);
+  rol.addEventListener("scroll", () => desenharOnda());
+  // Ctrl/⌘ + roda ou pinça: zoom no ponto do mouse (a roda sozinha continua rolando a página)
+  rol.addEventListener("wheel", e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const r = rol.getBoundingClientRect(), out = outDoPonteiro(e);
+      zoomLt(pxsLt() * Math.exp(-e.deltaY * 0.01), out, e.clientX - r.left);
+    }
+  }, { passive: false });
+  $("#lt-zoom").oninput = e => zoomLt(+e.target.value, paraSaida(video.currentTime));
+  $("#lt-mais").onclick = () => zoomLt(pxsLt() * 1.5, paraSaida(video.currentTime));
+  $("#lt-menos").onclick = () => zoomLt(pxsLt() / 1.5, paraSaida(video.currentTime));
+  $("#lt-dividir").onclick = dividirNaAgulha;
+  $("#lt-apagar").onclick = apagarBloco;
+  new ResizeObserver(() => desenharOnda()).observe(rol);
+})();
+function zoomLt(pxs, out, naTela) {
+  const rol = $("#onda-rolagem");
+  if (naTela === undefined) naTela = xLt(out) - rol.scrollLeft;
+  LT.pxs = Math.max(6, Math.min(300, pxs));
+  $("#lt-zoom").value = LT.pxs;
+  desenharOnda();
+  rol.scrollLeft = Math.max(0, xLt(out) - naTela);
+  desenharOnda();
+}
+document.addEventListener("keydown", e => {
+  if (S.aba !== "cortes" || e.target.matches("input, textarea, select, [contenteditable]")) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && LT.sel) { e.preventDefault(); apagarBloco(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") { e.preventDefault(); dividirNaAgulha(); }
+  if (e.key === "Escape" && LT.sel) { LT.sel = null; botoesLt(); desenharOnda(); }
 });
 
 /* ============================================================ cor do vídeo */

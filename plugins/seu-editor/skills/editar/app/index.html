@@ -89,9 +89,14 @@
       </div>
 
       <div class="cartao">
-        <div class="cabeca-cartao"><p class="rotulo">linha do tempo</p><span class="mini">clique pra ouvir dali. arraste a agulha rosa pra procurar. arraste por cima de um trecho pra cortar, e clique num trecho cortado pra trazer de volta.</span></div>
-        <div class="onda-rolagem" id="onda-rolagem"><canvas id="onda" height="110"></canvas><div class="agulha" id="agulha"><span class="cabeca-agulha" id="cabeca-agulha"></span></div></div>
-        <div class="legenda-onda"><span><i class="q fica"></i> fica no vídeo</span><span><i class="q sai"></i> sai (pausa ou corte)</span><span><i class="q mao"></i> cortado na linha do tempo</span></div>
+        <div class="cabeca-cartao"><p class="rotulo">linha do tempo</p><span class="mini">cada bloco é um pedaço do vídeo final. clique num bloco pra escolher, puxe as pontas rosa pra aumentar ou diminuir, Delete apaga e Ctrl+B divide onde está a agulha. Ctrl + roda do mouse dá zoom.</span></div>
+        <div class="barra-lt">
+          <button class="btn borda pequeno" id="lt-dividir" title="dividir na agulha (Ctrl+B)">✂ dividir</button>
+          <button class="btn borda pequeno" id="lt-apagar" title="apagar o bloco escolhido (Delete)" disabled>apagar bloco</button>
+          <span class="tempo-lt" id="lt-tempo">0:00 / 0:00</span>
+          <span class="zoom-lt"><button class="btn borda redondo" id="lt-menos" title="menos zoom">−</button><input type="range" id="lt-zoom" min="6" max="300" step="1"><button class="btn borda redondo" id="lt-mais" title="mais zoom">+</button></span>
+        </div>
+        <div class="onda-rolagem" id="onda-rolagem"><div id="onda-espaco"><canvas id="onda" height="120"></canvas></div><div class="agulha" id="agulha"><span class="cabeca-agulha" id="cabeca-agulha"></span></div></div>
       </div>
 
       <div class="cartao claude-cortes" id="cortes-claude" hidden></div>

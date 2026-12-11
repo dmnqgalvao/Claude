@@ -268,7 +268,7 @@ lista se aparecer de novo quando o take inteiro é ouvido sozinho ("ao... aos" o
 só "aos" no take é engano da reescuta). Leia cada caso e só então rode com `--corrigir`, se
 todas forem tentativa de verdade. Repetição de ênfase ("fecha roda, fecha roda", a fala da
 galera, um bordão) fica: se uma sobra for fala de propósito, tire o corte dela de
-`cortes_tempo` (ou peça pra pessoa clicar no trecho na linha do tempo). Demora mais ou menos
+`cortes_tempo` (ou peça pra pessoa puxar a ponta do bloco vizinho na linha do tempo por cima do trecho; o que ela estica vai pra `manter_tempo`, que vale mais que a régua). Demora mais ou menos
 o tempo do vídeo. Rode de novo depois que a pessoa mexer nos cortes.
 
 **Conferência das emendas (olhar, além de ouvir).** O áudio não mostra quando a pessoa está

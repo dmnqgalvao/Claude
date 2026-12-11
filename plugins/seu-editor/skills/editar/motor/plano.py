@@ -142,7 +142,17 @@ def calcular_segmentos(proj):
     if cortar_pausas:
         segs = pausas_pela_onda(segs, proj, pausa_max, folga)
     if rg:
-        segs = _juntar_curtos(segs, palavras, rg["trecho_min"])
+        segs = _juntar_curtos(segs, palavras, rg["trecho_min"], cortes_tempo=proj.get("cortes_tempo", []))
+    # trechos que a pessoa esticou na linha do tempo ficam, mesmo que a régua tirasse
+    manter = sorted((float(m["ini"]), float(m["fim"])) for m in proj.get("manter_tempo", []) if m["fim"] > m["ini"])
+    if manter:
+        juntos = []
+        for a, b in sorted([tuple(x) for x in segs] + manter):
+            if juntos and a <= juntos[-1][1] + 0.001:
+                juntos[-1][1] = max(juntos[-1][1], b)
+            else:
+                juntos.append([a, b])
+        segs = juntos
     segs = encaixar_arquivos(proj, segs)
     vel = max(0.5, min(2.0, float(aj.get("velocidade", 1.0))))
     saida = []
@@ -283,10 +293,11 @@ def pausas_pela_onda(segs, proj, pausa_max, folga):
     return [s for s in out if s[1] - s[0] >= 0.12]
 
 
-def _juntar_curtos(segs, palavras, minimo, pausa_maxima=0.3):
+def _juntar_curtos(segs, palavras, minimo, pausa_maxima=0.3, cortes_tempo=()):
     """Pedaço menor que 0,8 s separado do vizinho só por uma pausa curta (sem nada cortado
     no meio) volta a ficar junto: ela quase nunca deixa trecho tão curto."""
     cortadas = [(p["ini"] + p["fim"]) / 2 for p in palavras if p.get("cortada")]
+    cortadas += [(c["ini"] + c["fim"]) / 2 for c in cortes_tempo]
     out = [list(s) for s in segs]
     k = 0
     while k + 1 < len(out):
